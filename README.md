@@ -14,11 +14,11 @@ Newsletter task project for school. Can register as a Reader, Editor, or Journal
 
 2. Create and activate a virtual environment (recommended):
 
-On Windows: 
-&emsp;```python -m venv venv```
-&emsp;```venv\\Scripts\\activate```
+&emsp;On Windows: 
+```python -m venv venv```
+```venv\\Scripts\\activate```
 
-On macOS/Linux: 
+&emsp;On macOS/Linux: 
    ```python3 -m venv venv```
    ```source venv/bin/activate```
 
