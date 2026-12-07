@@ -15,12 +15,12 @@ Newsletter task project for school. Can register as a Reader, Editor, or Journal
 &emsp;&emsp;```cd presaNews```
 
 &emsp;&emsp;On Windows:  
-```python -m venv venv```  
-```venv\Scripts\activate```  
+&emsp;&emsp;&emsp;```python -m venv venv```  
+&emsp;&emsp;&emsp;```venv\Scripts\activate```  
 
-&emsp;&emsp;On macOS/Linux: 
-   ```python3 -m venv venv```
-   ```source venv/bin/activate```
+&emsp;&emsp;On macOS/Linux:  
+&emsp;&emsp;&emsp;```python3 -m venv venv```  
+&emsp;&emsp;&emsp;```source venv/bin/activate```  
 
 2. Install the required Python packages: ```pip install -r requirements.txt```
 3. Create an .env file in the root directory and enter the SECRET\_KEY=’secret-key-from-setting.py’. Use the .env.example for reference.
@@ -28,11 +28,15 @@ Newsletter task project for school. Can register as a Reader, Editor, or Journal
 
 ## Database Setup
 
-1. Create MySQL database: Login to your MySQL server and create the database: ```CREATE DATABASE presanews\_db;```
+1. Create MySQL database: Login to your MySQL server and create the database:  
+&emsp;&emsp;```CREATE DATABASE presanews\_db;```
 2. Update database settings in presaNews/settings.py if your MySQL username or password differ: DATABASES = { 'default': { 'ENGINE': 'django.db.backends.mysql', 'NAME': 'presanews\_db', 'HOST': 'localhost', 'PORT': '', } }
 3. Update .env file in root directory with database credentials: 'DB\_USER': 'root', 'DB\_PASSWORD': 'your\_mysql\_password',
-4. Install MySQL Python adapter if not already installed: ```pip install mysqlclient```
-5. Apply migrations: Run the following commands to create the necessary database tables: ```python manage.py makemigrations``` ```python manage.py migrate```
+4. Install MySQL Python adapter if not already installed:  
+&emsp;&emsp;```pip install mysqlclient```
+5. Apply migrations: Run the following commands to create the necessary database tables:  
+&emsp;&emsp;```python manage.py makemigrations```  
+&emsp;&emsp;```python manage.py migrate```
 6. Create a superuser (for admin access): ```python manage.py createsuperuser``` Follow the prompts to create a user with admin privileges.
 
 ## Usage
