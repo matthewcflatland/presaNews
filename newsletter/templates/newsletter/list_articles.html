@@ -1,0 +1,74 @@
+<!-- newsletter/templates/newsletter/list_articles.html --> 
+{% extends 'base.html' %} 
+{% block title %} 
+  Article List
+{% endblock %}
+ 
+{% block header %}
+<h1>List of Articles</h1>  
+{% endblock header %}
+
+{% block content %}
+
+    {% if articles %}
+        <table border="1" cellpadding="10" cellspacing="0">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Author</th>
+                    <th>Publisher</th>
+                    <th>Date Created</th>
+                    {% if edit_perm %}
+                        <th>Approved</th>
+                        <th>Review</th>
+                    {% endif %}
+                    {% if user_group == "Reader" %}
+                        <th>Subscribe to Journalist</th>
+                        <th>Subscribe to Publisher</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            {% for article in articles %}
+                <tbody>
+                    <tr>
+                        <td><a href="{% url 'newsletter:article' article.id %}">{{ article.title }}</a></td>
+                        <td>{{ article.author }}</td>
+                        <td>{{ article.publisher }}</td>
+                        <td>{{ article.created_at }}</td>
+                        {% if edit_perm %}
+                            {% if article.approved %}
+                                <td>Yes</td>
+                            {% else %}
+                                <td>No</td>
+                            {% endif %}
+                            <td><a href="{% url 'newsletter:edit_article' article.id %}">Edit</a></td>
+                        {% endif %}
+                        {% if user_group == "Reader" %}
+                            <td>
+                                <a href="{% url 'newsletter:subscribe_journalist' article.id %}">
+                                    <button>📋 Subscribe</button>
+                                </a>
+                            </td>
+                            <td>
+                                {% if article.publisher %}
+                                <a href="{% url 'newsletter:subscribe_publisher' article.id %}">
+                                    <button>📋 Subscribe</button>
+                                </a>
+                                {% endif %}                         
+                            </td>
+                        {% endif %}                        
+                    </tr>
+                </tbody>
+            {% endfor %}
+        </table>
+    {% else %}
+        <p>No Articles available.</p>
+    {% endif %}
+    {% if create_perm %}
+    <div class="menu">
+        <a href="{% url 'newsletter:create_article' %}">
+            <button>📋 create new article</button>
+        </a>
+    </div>
+    {% endif %}
+{% endblock %} 

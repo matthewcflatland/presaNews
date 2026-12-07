@@ -1,0 +1,10 @@
+{
+  "ignoreWords": [
+    "grabsomore",
+    "CustomUser",
+    "dotenv",
+    "authtoken",
+    "testpublisher",
+    "testarticle",
+  ]
+}
