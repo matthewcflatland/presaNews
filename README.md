@@ -10,15 +10,15 @@ Newsletter task project for school. Can register as a Reader, Editor, or Journal
 
 1. Clone the repository(or download the ZIP and extract): git clone https://github.com/matthewcflatland/presaNews.git
 
-```cd presaNews```
-
 2. Create and activate a virtual environment (recommended):
 
-&emsp;On Windows: 
+&emsp;```cd presaNews```
+
+&emsp;&emsp;On Windows: 
 ```python -m venv venv```
 ```venv\\Scripts\\activate```
 
-&emsp;On macOS/Linux: 
+&emsp;&emsp;On macOS/Linux: 
    ```python3 -m venv venv```
    ```source venv/bin/activate```
 
