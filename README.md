@@ -30,14 +30,14 @@ Newsletter task project for school. Can register as a Reader, Editor, or Journal
 ## Database Setup
 
 1. Create MySQL database: Login to your MySQL server and create the database:  
-&emsp;&emsp;```CREATE DATABASE presanews\_db;```
+&emsp;```CREATE DATABASE presanews\_db;```
 2. Update database settings in presaNews/settings.py if your MySQL username or password differ: DATABASES = { 'default': { 'ENGINE': 'django.db.backends.mysql', 'NAME': 'presanews\_db', 'HOST': 'localhost', 'PORT': '', } }
 3. Update .env file in root directory with database credentials: 'DB\_USER': 'root', 'DB\_PASSWORD': 'your\_mysql\_password',
 4. Install MySQL Python adapter if not already installed:  
-&emsp;&emsp;```pip install mysqlclient```
+&emsp;```pip install mysqlclient```
 5. Apply migrations: Run the following commands to create the necessary database tables:  
-&emsp;&emsp;```python manage.py makemigrations```  
-&emsp;&emsp;```python manage.py migrate```
+&emsp;```python manage.py makemigrations```  
+&emsp;```python manage.py migrate```
 6. Create a superuser (for admin access): ```python manage.py createsuperuser``` Follow the prompts to create a user with admin privileges.
 
 ## Usage
@@ -53,7 +53,7 @@ Authentication (grabsomore app): Login at / (root URL) Register at /register/ Re
 
 * ```GET /api/articles/subscribed/```: Return articles only from the
 
-&emsp;reader’s subscribed publishers/journalists.
+&emsp;&emsp;reader’s subscribed publishers/journalists.
 
 * ```GET /api/articles/\<id\>/```: Retrieve a single article.
 
