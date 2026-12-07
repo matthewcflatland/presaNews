@@ -8,7 +8,7 @@ Newsletter task project for school. Can register as a Reader, Editor, or Journal
 
 ## Installation
 
-1. Clone the repository(or download the ZIP and extract): git clone https://github.com/MF26050020547/presaNews.git
+1. Clone the repository(or download the ZIP and extract): git clone https://github.com/matthewcflatland/presaNews.git
 
 cd presaNews
 
