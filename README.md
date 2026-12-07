@@ -43,21 +43,21 @@ Authentication (grabsomore app): Login at / (root URL) Register at /register/ Re
 
 ## API Endpoints
 
-○​ GET /api/articles/: Return a list of all approved articles.
+○​ ```GET /api/articles/```: Return a list of all approved articles.
 
-○​ GET /api/articles/subscribed/: Return articles only from the
+○​ ```GET /api/articles/subscribed/```: Return articles only from the
 
 &emsp;reader’s subscribed publishers/journalists.
 
-○​ GET /api/articles/\<id\>/: Retrieve a single article.
+○​ ```GET /api/articles/\<id\>/```: Retrieve a single article.
 
-○​ POST /api/articles/: Create article (journalists only).
+○​ ```POST /api/articles/```: Create article (journalists only).
 
-○​ PUT /api/articles/\<id\>/: Update article (editors/journalists).
+○​ ```PUT /api/articles/\<id\>/```: Update article (editors/journalists).
 
-○​ DELETE /api/articles/\<id\>/: Delete article (editors/journalists).
+○​ ```DELETE /api/articles/\<id\>/```: Delete article (editors/journalists).
 
-All API endpoints require authentication. Use POST /api/token/ with login credentials to receive your login token. Header needs to contain: Authorization: Token ‘user-login-token’
+All API endpoints require authentication. Use ```POST /api/token/``` with login credentials to receive your login token. Header needs to contain: ```Authorization: Token ‘user-login-token’```
 
 ## Password Reset Testing
 
