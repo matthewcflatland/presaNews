@@ -1,0 +1,33 @@
+<!-- newsletter/templates/newsletter/create_newsletter.html --> 
+{% extends 'base.html' %} 
+{% block title %} 
+  Newsletter - {{ newsletter.title }} 
+{% endblock %}
+
+{% block header %}
+<h1>Create Newsletter</h1>  
+{% endblock header %}
+
+
+{% block content %} 
+
+  <table cellpadding="10" cellspacing="0">
+    <form method="POST">
+        {% csrf_token %}
+        <table border="1" cellpadding="10" cellspacing="0">
+            <tr>
+                <td><label for="title">Newsletter Title:</label></td>
+                <td><input type="text" id="title" name="title" required /></td>
+            </tr>
+            <tr>
+                <td><label for="description">Description:</label></td>
+                <td>
+                  <textarea id="description" name="description" required></textarea> 
+                </td>
+            </tr>
+        </table>
+        <br>
+        <button type="submit">Save</button>
+    </form>
+
+{% endblock %} 

@@ -1,0 +1,76 @@
+{% load static %} 
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Register</title>
+    <link rel="stylesheet" href="{% static 'grabsomore/styles.css' %}" />
+</head>
+<body>
+    <h2>Register An Account</h2>
+
+    {% if account_type == "default" %}
+        <form method="POST" action="{% url 'grabsomore:register' %}">
+        {% csrf_token %}  <!-- Protects against cross-site attacks -->
+
+        <label for="account_type">Select an Account Type:</label>
+        <select name="account_type" id="account_type" required>
+            <option value="Reader">Reader</option>
+            <option value="Editor">Editor</option>
+            <option value="Journalist">Journalist</option>
+        </select>
+
+        <!-- Submit button -->
+        <button type="submit">Register</button>
+    </form>
+    {% else %}
+
+    <!-- This form sends registration info to the backend -->
+    <form method="POST" action="{% url 'grabsomore:register' %}">
+        {% csrf_token %}  <!-- Protects against cross-site attacks -->
+
+        <!-- New username input -->
+        <label for="username">Username:</label>
+        <input type="text" name="username" required><br><br>
+
+        <!-- Email address input -->
+        <label for="email">Email:</label>
+        <input type="email" name="email" required><br><br>
+
+        <!-- Password input -->
+        <label for="password">Password:</label>
+        <input type="password" name="password" required><br><br>
+
+        <!-- Account Type -->
+        <label for="account_type">Select an Account Type:</label>
+        <select name="account_type" id="account_type" required>
+            {% if account_type == "Reader" %}
+            <option value="Reader">Reader</option>
+            {% endif %}
+            {% if account_type == "Editor" %}
+            <option value="Editor">Editor</option>
+            {% endif %}
+            {% if account_type == "Journalist" %}
+            <option value="Journalist">Journalist</option>
+            {% endif %}
+        </select><br><br>
+
+        <!-- Publisher input -->
+         {% if account_type == "Editor" or account_type == "Journalist" %}
+         <label for="publisher">Publisher:</label>
+        <input type="text" name="publisher" value="Optional"><br><br>
+        {% endif %}
+
+        <!-- Submit button -->
+        <button type="submit">Register</button>
+    </form>
+    {% endif %}
+
+    <!-- Error message display -->
+    {% if error %}
+        <p style="color: red;">{{ error }}</p>
+    {% endif %}
+
+    <!-- Link to login page -->
+    <p>Already have an account? <a href="{% url 'grabsomore:login' %}">Login here</a></p>
+</body>
+</html>

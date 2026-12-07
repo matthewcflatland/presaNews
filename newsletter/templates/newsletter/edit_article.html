@@ -1,0 +1,71 @@
+<!-- newsletter/templates/newsletter/edit_article.html --> 
+{% extends 'base.html' %} 
+{% block title %} 
+  Article - {{ article.title }} 
+{% endblock %}
+
+{% block header %}
+<h1>Editing Article: {{ article.title }}</h1>  
+{% endblock header %}
+
+
+{% block content %} 
+  
+<table cellpadding="10" cellspacing="0">
+    <form method="POST">
+        {% csrf_token %}
+        <table border="1" cellpadding="10" cellspacing="0">
+            <tr>
+                <td><label for="title">Title:</label></td>
+                <td><input type="text" id="title" name="new_title" value="{{ article.title }}" required /></td>
+            </tr>
+            <tr>
+                <td><label for="content">Content:</label></td>
+                <td>
+                  <textarea id="content" name="new_content" required>{{ article.content }}</textarea> 
+                </td>
+            </tr>
+            <tr>
+                <td><label for="author">Author:</label></td>
+                <td><p>{{ article.author }}</p></td>            
+            </tr>
+            <tr>
+                <td><label for="publisher">Publisher:</label></td>
+                <td><p>{{ article.publisher }}</p></td>
+            </tr>
+            <tr>
+                <td><label for="date">Created On:</label></td>
+                <td><p>{{ article.created_at }}</p></td>                
+            </tr>            
+            <tr>
+
+            </tr>
+            {% if user_group == "Editor" %}
+            <tr>
+                <td><label for="approved">Approved:</label></td>
+                <td>
+                  <select name="approve" id="approve" required>
+                      <option value="False">No</option>
+                      <option value="True">Yes</option>
+                  </select>
+                </td>
+            </tr>
+            {% endif %}
+        </table>
+        <br>
+        <button type="submit">Save</button>
+    </form> 
+    <div class="menu">
+        <form action="{% url 'newsletter:delete_article' article.id %}" method="post">
+            {% csrf_token %}
+            
+            <button type="submit">Delete Post</button>
+            
+        </form> 
+        <br>
+            <a href="{% url 'newsletter:list_articles' %}">
+                <button>📋 back</button>
+            </a> 
+    </div>
+    
+{% endblock %}
