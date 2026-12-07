@@ -22,7 +22,8 @@ Newsletter task project for school. Can register as a Reader, Editor, or Journal
 &emsp;&emsp;&emsp;```python3 -m venv venv```  
 &emsp;&emsp;&emsp;```source venv/bin/activate```  
 
-2. Install the required Python packages: ```pip install -r requirements.txt```
+2. Install the required Python packages:  
+&emsp;&emsp;```pip install -r requirements.txt```
 3. Create an .env file in the root directory and enter the SECRET\_KEY=’secret-key-from-setting.py’. Use the .env.example for reference.
 4. Configure Email Settings: For sending emails (like password resets), update your email credentials in .env file in root directory. EMAIL\_HOST\_USER = 'your-email@example.com' EMAIL\_HOST\_PASSWORD = 'your-email-password-or-app-password' Note: For Gmail, you might need to create an App Password and enable "Less secure app access".
 
@@ -41,25 +42,26 @@ Newsletter task project for school. Can register as a Reader, Editor, or Journal
 
 ## Usage
 
-Run the development server: ```python manage.py runserver``` Access the application: Open your browser and go to: http://127.0.0.1:8000/ You can login, register new users, create articles and newsletters, and test password reset functionality.
+Run the development server: ```python manage.py runserver```  
+Access the application: Open your browser and go to: http://127.0.0.1:8000/ You can login, register new users, create articles and newsletters, and test password reset functionality.
 
 Authentication (grabsomore app): Login at / (root URL) Register at /register/ Request password reset at /request-password-reset/ Reset password via emailed token link presaNews (presaNews app): View all Articles and Newsletters at / (root URL, depending on project URL setup) View Articles. Edit Articles(if authorized), add articles, delete articles. View Newsletters(if authorized), add newsletters, delete newsletters, edit newsletters.
 
 ## API Endpoints
 
-○​ ```GET /api/articles/```: Return a list of all approved articles.
+* ```GET /api/articles/```: Return a list of all approved articles.
 
-○​ ```GET /api/articles/subscribed/```: Return articles only from the
+* ```GET /api/articles/subscribed/```: Return articles only from the
 
 &emsp;reader’s subscribed publishers/journalists.
 
-○​ ```GET /api/articles/\<id\>/```: Retrieve a single article.
+* ```GET /api/articles/\<id\>/```: Retrieve a single article.
 
-○​ ```POST /api/articles/```: Create article (journalists only).
+* ```POST /api/articles/```: Create article (journalists only).
 
-○​ ```PUT /api/articles/\<id\>/```: Update article (editors/journalists).
+* ```PUT /api/articles/\<id\>/```: Update article (editors/journalists).
 
-○​ ```DELETE /api/articles/\<id\>/```: Delete article (editors/journalists).
+* ```DELETE /api/articles/\<id\>/```: Delete article (editors/journalists).
 
 All API endpoints require authentication. Use ```POST /api/token/``` with login credentials to receive your login token. Header needs to contain: ```Authorization: Token ‘user-login-token’```
 
