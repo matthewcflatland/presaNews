@@ -79,7 +79,7 @@ class ArticleListAPITestCase(APITestCase):
                 "content": "test",
                 "author": self.journalist.id,
                 "created_at": datetime.now(),
-                "publisher": self.journalist.publisher.name,
+                "publisher": self.journalist.publisher.id,
                 "approved": False}
 
         # trying to create article as reader
@@ -153,7 +153,7 @@ class SingleArticleAPITestCase(APITestCase):
                 "content": "test",
                 "author": self.journalist.id,
                 "created_at": datetime.now(),
-                "publisher": self.journalist.publisher.name,
+                "publisher": self.journalist.publisher.id,
                 "approved": False}
 
         # sending edit request as reader
@@ -168,7 +168,7 @@ class SingleArticleAPITestCase(APITestCase):
                 "content": "test",
                 "author": self.journalist.id,
                 "created_at": datetime.now(),
-                "publisher": self.journalist.publisher.name,
+                "publisher": self.journalist.publisher.id,
                 "approved": False}
 
         # sending edit request as journalist
@@ -183,7 +183,7 @@ class SingleArticleAPITestCase(APITestCase):
                 "content": "test",
                 "author": self.journalist.id,
                 "created_at": datetime.now(),
-                "publisher": self.journalist.publisher.name,
+                "publisher": self.journalist.publisher.id,
                 "approved": True}
 
         response = self.client.put(self.url, data, format='json')
@@ -197,7 +197,7 @@ class SingleArticleAPITestCase(APITestCase):
                 "content": "test",
                 "author": self.journalist.id,
                 "created_at": datetime.now(),
-                "publisher": self.journalist.publisher.name,
+                "publisher": self.journalist.publisher.id,
                 "approved": False}
         # sending edit request as editor
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.token_e}")
@@ -215,7 +215,7 @@ class SingleArticleAPITestCase(APITestCase):
                 "content": "test",
                 "author": self.journalist.id,
                 "created_at": datetime.now(),
-                "publisher": self.journalist.publisher.name,
+                "publisher": self.journalist.publisher.id,
                 "approved": True}
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.token_e}")
         response = self.client.put(self.url, data, format='json')
