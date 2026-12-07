@@ -8,7 +8,7 @@ from django.db.models import Q
 from datetime import datetime
 from .models import Article, Newsletter, Publisher
 from grabsomore.models import CustomUser
-from .utils import build_email
+from .utils import build_email, get_publisher
 from rest_framework.decorators import (
     api_view,
     authentication_classes,
@@ -121,6 +121,8 @@ def api_retrieve_article(request, article_id):
             new_title = request.data.get("title")
             new_content = request.data.get("content")
             approve = request.data.get("approved")
+            pub_id = request.data.get("publisher")
+            
 
             if not new_title or not new_content:
                 error = "Title and Content are required."
@@ -131,6 +133,10 @@ def api_retrieve_article(request, article_id):
             # updates article with new information
             article.title = new_title
             article.content = new_content
+            if pub_id:
+                publisher = get_publisher(pub_id)
+                article.publisher = publisher
+
             # verifies user is an Editor before approving article
             if article.approved is False:
                 if approve is True:
@@ -214,10 +220,11 @@ def api_view_articles(request):
             # get data from post request
             title = request.data.get("title")
             content = request.data.get("content")
-            try:
-                publisher = Publisher.objects.get(name=user.publisher)
-            except Publisher.DoesNotExist:
+            pub_id = request.data.get("publisher")
+            if pub_id is None:
                 publisher = None
+            else:
+                publisher = get_publisher(pub_id)
 
             if not title or not content:
                 error = "Title and Content are required."
@@ -382,11 +389,10 @@ def create_article(request):
         if request.method == "POST":
             title = request.POST.get("title")
             content = request.POST.get("content")
-            try:
-                publisher = Publisher.objects.get(name=user.publisher)
-            except Publisher.DoesNotExist:
-                publisher = None
+            pub_id = request.POST.get("publisher")
 
+            publisher = get_publisher(pub_id)
+            
             if not title or not content:
                 return render(
                     request,
@@ -406,8 +412,11 @@ def create_article(request):
             return redirect(reverse("newsletter:list_articles"))
 
         # Show form when page is first loaded (GET request)
+        publishers = Publisher.objects.all()
         return render(
-            request, "newsletter/create_article.html"
+            request,
+            "newsletter/create_article.html",
+            {"publishers": publishers}
         )
 
     else:
@@ -467,6 +476,8 @@ def edit_article(request, article_id):
             new_title = request.POST.get("new_title")
             new_content = request.POST.get("new_content")
             approve = request.POST.get("approve")
+            pub_id = request.POST.get("publisher")
+            publisher = get_publisher(pub_id)
 
             if not new_title or not new_content:
                 return render(
@@ -477,6 +488,7 @@ def edit_article(request, article_id):
 
             article.title = new_title
             article.content = new_content
+            article.publisher = publisher
 
             # checks if user is an editor and if they can approve the article
             if group_name == "Editor":
@@ -495,9 +507,14 @@ def edit_article(request, article_id):
             return redirect(reverse("newsletter:list_articles"))
 
         # Show form when page is first loaded (GET request)
+        publishers = Publisher.objects.exclude(name=article.publisher)
         return render(
             request, "newsletter/edit_article.html",
-            {"article": article, "user_group": group_name}
+            {
+                "article": article, 
+                "user_group": group_name,
+                "publishers": publishers
+            }
         )
 
     else:
@@ -684,7 +701,8 @@ def edit_newsletter(request, newsletter_id):
 
             newsletter.title = new_title
             newsletter.description = new_description
-            newsletter.articles.remove(article)
+            if article != "none":
+                newsletter.articles.remove(article)
             newsletter.save()
 
             return redirect(reverse("newsletter:list_newsletters"))

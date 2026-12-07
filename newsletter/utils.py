@@ -1,6 +1,7 @@
 from django.core.mail import EmailMessage  # Used to create and send emails
 from django.http import HttpResponse
 from django.views.generic import View
+from .models import Publisher
 
 
 def build_email(users, article):
@@ -23,24 +24,11 @@ def build_email(users, article):
     return emails  # Return the email object so it can be sent later
 
 
-def method_dispatch(**handlers):
-    def handler(request, *args, **kwargs):
-        return handlers.get(
-            request.method,
-            lambda r: HttpResponse("Method not allowed")
-            )(request, *args, **kwargs)
-    return handler
-
-
-class MethodDispatchView(View):
-    def get(self, request):
-        return HttpResponse("GET request")
-
-    def post(self, request):
-        return HttpResponse("POST request")
-
-    def put(self, request):
-        return HttpResponse("PUT request")
-
-    def delete(self, request):
-        return HttpResponse("DELETE request")
+def get_publisher(pub_id):
+    if pub_id == "none":
+        return None
+    else:
+        try:
+            return Publisher.objects.get(id=pub_id)
+        except Publisher.DoesNotExist:
+            return None
