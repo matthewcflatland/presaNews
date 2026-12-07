@@ -25,6 +25,17 @@
                   <textarea id="content" name="content" required></textarea> 
                 </td>
             </tr>
+            <tr>
+              <td><label for="publishers">Publisher:</label></td>
+              <td>
+              <select name="publisher" id="publisher" required>
+                  <option value="none">None</option>
+                {% for publisher in publishers %}
+                  <option value="{{ publisher.id }}">{{ publisher.name }}</option>
+                {% endfor %}
+              </select>
+              </td>
+            </tr>
         </table>
         <br>
         <button type="submit">Save</button>

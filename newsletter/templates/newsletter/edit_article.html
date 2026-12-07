@@ -31,7 +31,17 @@
             </tr>
             <tr>
                 <td><label for="publisher">Publisher:</label></td>
-                <td><p>{{ article.publisher }}</p></td>
+                <td>
+                    <select name="publisher" id="publisher" required>
+                    {% if article.publisher %}
+                    <option value="{{ article.publisher }}"> {{ article.publisher }}</option>
+                    {% endif %}
+                    <option value="none">None</option>
+                    {% for publisher in publishers %}
+                        <option value="{{ publisher.id }}">{{ publisher.name }}</option>
+                    {% endfor %}
+              </select>
+                </td>
             </tr>
             <tr>
                 <td><label for="date">Created On:</label></td>
