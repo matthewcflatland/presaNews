@@ -23,7 +23,7 @@ Newsletter task project for school. Can register as a Reader, Editor, or Journal
 &emsp;&emsp;&emsp;```source venv/bin/activate```  
 
 2. Install the required Python packages:  
-&emsp;&emsp;```pip install -r requirements.txt```
+&emsp;```pip install -r requirements.txt```
 3. Create an .env file in the root directory and enter the SECRET\_KEY=’secret-key-from-setting.py’. Use the .env.example for reference.
 4. Configure Email Settings: For sending emails (like password resets), update your email credentials in .env file in root directory. EMAIL\_HOST\_USER = 'your-email@example.com' EMAIL\_HOST\_PASSWORD = 'your-email-password-or-app-password' Note: For Gmail, you might need to create an App Password and enable "Less secure app access".
 
