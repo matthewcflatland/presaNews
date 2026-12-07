@@ -14,9 +14,9 @@ Newsletter task project for school. Can register as a Reader, Editor, or Journal
 
 &emsp;&emsp;```cd presaNews```
 
-&emsp;&emsp;On Windows: 
-```python -m venv venv```
-```venv\Scripts\activate```
+&emsp;&emsp;On Windows:  
+```python -m venv venv```  
+```venv\Scripts\activate```  
 
 &emsp;&emsp;On macOS/Linux: 
    ```python3 -m venv venv```
