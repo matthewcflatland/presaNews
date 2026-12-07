@@ -12,18 +12,18 @@ Newsletter task project for school. Can register as a Reader, Editor, or Journal
 
 2. Create and activate a virtual environment (recommended):
 
-&emsp;```cd presaNews```
+&emsp;&emsp;```cd presaNews```
 
 &emsp;&emsp;On Windows: 
 ```python -m venv venv```
-```venv\\Scripts\\activate```
+```venv\Scripts\activate```
 
 &emsp;&emsp;On macOS/Linux: 
    ```python3 -m venv venv```
    ```source venv/bin/activate```
 
 2. Install the required Python packages: ```pip install -r requirements.txt```
-3. Create an .env file in the root directory and enter the SECRET\_KEY=’secret-key-from-setting.py’. Use the .env.example for reference
+3. Create an .env file in the root directory and enter the SECRET\_KEY=’secret-key-from-setting.py’. Use the .env.example for reference.
 4. Configure Email Settings: For sending emails (like password resets), update your email credentials in .env file in root directory. EMAIL\_HOST\_USER = 'your-email@example.com' EMAIL\_HOST\_PASSWORD = 'your-email-password-or-app-password' Note: For Gmail, you might need to create an App Password and enable "Less secure app access".
 
 ## Database Setup
@@ -47,7 +47,7 @@ Authentication (grabsomore app): Login at / (root URL) Register at /register/ Re
 
 ○​ GET /api/articles/subscribed/: Return articles only from the
 
-   reader’s subscribed publishers/journalists.
+&emsp;reader’s subscribed publishers/journalists.
 
 ○​ GET /api/articles/\<id\>/: Retrieve a single article.
 
