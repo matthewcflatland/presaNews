@@ -117,12 +117,12 @@ def api_retrieve_article(request, article_id):
                     data="Article does not exist",
                     status=status.HTTP_404_NOT_FOUND,
                     )
+
             # retrieves data from request
             new_title = request.data.get("title")
             new_content = request.data.get("content")
             approve = request.data.get("approved")
             pub_id = request.data.get("publisher")
-            
 
             if not new_title or not new_content:
                 error = "Title and Content are required."
@@ -131,11 +131,24 @@ def api_retrieve_article(request, article_id):
                     status=status.HTTP_400_BAD_REQUEST,
                     )
             # updates article with new information
-            article.title = new_title
-            article.content = new_content
-            if pub_id:
-                publisher = get_publisher(pub_id)
-                article.publisher = publisher
+            if user.role == "Journalist":
+                if article.author == user:
+                    article.title = new_title
+                    article.content = new_content
+                    if pub_id:
+                        publisher = get_publisher(pub_id)
+                        article.publisher = publisher
+                else:
+                    error = "You do not have permission to edit this article."
+                    return Response(
+                        data=error, status=status.HTTP_403_FORBIDDEN
+                        )
+            else:
+                article.title = new_title
+                article.content = new_content
+                if pub_id:
+                    publisher = get_publisher(pub_id)
+                    article.publisher = publisher
 
             # verifies user is an Editor before approving article
             if article.approved is False:
@@ -173,7 +186,18 @@ def api_retrieve_article(request, article_id):
             try:
                 # if article exists then delete
                 article = Article.objects.get(id=article_id)
-                article.delete()
+                if user.role == "Journalist":
+                    if article.author == user:
+                        article.delete()
+                    else:
+                        return Response(
+                            data=("You do not have permission "
+                                  "to delete this article."),
+                            status=status.HTTP_403_FORBIDDEN,
+                        )
+                else:
+                    article.delete()
+
                 return Response(
                     data="Deleted Successfully",
                     status=status.HTTP_204_NO_CONTENT,
@@ -392,7 +416,7 @@ def create_article(request):
             pub_id = request.POST.get("publisher")
 
             publisher = get_publisher(pub_id)
-            
+
             if not title or not content:
                 return render(
                     request,
@@ -507,16 +531,34 @@ def edit_article(request, article_id):
             return redirect(reverse("newsletter:list_articles"))
 
         # Show form when page is first loaded (GET request)
-        publishers = Publisher.objects.exclude(name=article.publisher)
-        return render(
-            request, "newsletter/edit_article.html",
-            {
-                "article": article, 
-                "user_group": group_name,
-                "publishers": publishers
-            }
-        )
-
+        if user.role == "Journalist":
+            if article.author == user:
+                publishers = Publisher.objects.exclude(name=article.publisher)
+                return render(
+                    request, "newsletter/edit_article.html",
+                    {
+                        "article": article,
+                        "user_group": group_name,
+                        "publishers": publishers
+                    }
+                )
+            else:
+                error = "You do not have permission to edit this article."
+                return render(
+                    request,
+                    "newsletter/list_articles.html",
+                    {"error": error}
+                )
+        else:
+            publishers = Publisher.objects.exclude(name=article.publisher)
+            return render(
+                request, "newsletter/edit_article.html",
+                {
+                    "article": article,
+                    "user_group": group_name,
+                    "publishers": publishers
+                }
+            )
     else:
         return render(
             request,
@@ -708,14 +750,28 @@ def edit_newsletter(request, newsletter_id):
             return redirect(reverse("newsletter:list_newsletters"))
 
         # Show form when page is first loaded (GET request)
-
-        return render(
-            request,
-            "newsletter/edit_newsletter.html",
-            {"newsletter": newsletter,
-             "articles": articles}
-        )
-
+        if user.role == "Journalist":
+            if newsletter.author == user:
+                return render(
+                    request,
+                    "newsletter/edit_newsletter.html",
+                    {"newsletter": newsletter,
+                     "articles": articles}
+                )
+            else:
+                error = "You do not have permission to edit this newsletter."
+                return render(
+                    request,
+                    "newsletter/list_newsletters.html",
+                    {"error": error}
+                )
+        else:
+            return render(
+                request,
+                "newsletter/edit_newsletter.html",
+                {"newsletter": newsletter,
+                 "articles": articles}
+            )
     else:
         return render(
             request,
@@ -730,7 +786,12 @@ def list_newsletters(request):
     user = request.user
 
     if user.has_perms(["newsletter.view_newsletter"]):
-        newsletters = Newsletter.objects.all()
+        # checks if user is a Journalist
+        if user.role == "Journalist":
+            newsletters = Newsletter.objects.filter(author=user)
+
+        else:
+            newsletters = Newsletter.objects.all()
         edit_perm = False
         if user.has_perms(["newsletter.change_newsletter"]):
             edit_perm = True
@@ -755,8 +816,15 @@ def list_newsletters(request):
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def display_newsletter(request, newsletter_id):
     """Renders a requested newsletter page with newsletter information"""
-    newsletter = Newsletter.objects.get(id=newsletter_id)
-    articles = newsletter.articles.all()
+    try:
+        newsletter = Newsletter.objects.get(id=newsletter_id)
+        articles = newsletter.articles.all()
+    except Newsletter.DoesNotExist:
+        return render(
+            request,
+            "newsletter/list_newsletters.html",
+            {"error": "Newsletter does not exist."}
+        )
 
     return render(
         request,

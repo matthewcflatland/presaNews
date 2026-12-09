@@ -12,6 +12,7 @@ class CustomUserAdmin(UserAdmin):
     list_display = [
         "username",
         "publisher",
+        "role",
         "email",
         "is_active",
         "is_staff",
