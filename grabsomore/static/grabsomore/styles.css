@@ -1,38 +1,507 @@
-/* grabsomore/static/grabsomore/styles.css */ 
- 
-body { 
-  font-family: "Arial", sans-serif;
-  text-align: center; 
-} 
- 
-header { 
-  background-color: #333; 
-  color: white; 
-  padding: 10px; 
-  text-align: center; 
+/* ==========================================================================
+   GLOBAL RESET & BASE STYLES
+   ========================================================================== */
+:root {
+  /* Primary & Accent Colors (Change these to test new palettes) */
+  --primary-color: #15803d;       /* Deep Forest Green */
+  --primary-hover: #166534;
+  --primary-light: #f0fdf4;
+  --accent-color: #c2410c;        /* Warm Terracotta */
+  --accent-hover: #9a3412;
+  --accent-light: #fff7ed;
+
+  /* Neutrals & Surfaces */
+  --text-main: #1e293b;
+  --text-muted: #64748b;
+  --bg-main: #f8fafc;
+  --bg-card: #ffffff;
+  --border-color: #e2e8f0;
+
+  /* Semantic States */
+  --success-color: #16a34a;
+  --success-bg: #f0fdf4;
+  --error-color: #dc2626;
+  --error-bg: #fef2f2;
+  --danger-color: #e11d48;
+  --danger-hover: #be123c;
+
+  /* Radii, Shadows & Layout */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+  --max-width: 1000px;
+  --input-max-width: 360px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-table { 
-  align: center; 
-  margin: 0 auto; 
-  border-collapse: collapse; 
-  width: 80%;
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text-main);
+  background-color: var(--bg-main);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* Centering & containment for standalone pages without <main> */
+body:not(:has(main)) {
+  max-width: var(--max-width);
+  width: 100%;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem;
+  align-items: center;
+  text-align: center;
+}
+
+/* ==========================================================================
+   HEADER, PAGE TITLES & USER STATUS
+   ========================================================================== */
+header {
+  background-color: var(--bg-card);
+  border-bottom: 1px solid var(--border-color);
+  padding: 1.5rem 2rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Align "logged in as..." pill to the right */
+header > p:first-child {
+  align-self: flex-end;
+  margin: 0 0 0.5rem 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background-color: var(--accent-light);
+  color: var(--accent-color);
+  border: 1px solid #fed7aa;
+  padding: 0.35rem 0.85rem;
+  border-radius: 50px;
+}
+
+header h1 {
+  margin: 0.25rem 0 0 0;
+  font-size: 1.85rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #0f172a;
+  text-align: center;
+}
+
+/* Centered page titles on standalone pages */
+body:not(:has(main)) > h1,
+body:not(:has(main)) > h2 {
+  text-align: center;
+  margin-top: 0.5rem;
+  margin-bottom: 1.25rem;
+  font-size: 1.85rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #0f172a;
+}
+
+/* ==========================================================================
+   MAIN LAYOUT & CONTAINERS
+   ========================================================================== */
+main {
+  flex: 1;
+  width: 100%;
+  max-width: var(--max-width);
+  margin: 2rem auto;
+  padding: 0 1.5rem;
+  text-align: center;
+}
+
+/* Alerts / Notifications */
+main > p[style*="color: red"],
+main > p[style*="color: green"],
+body > p[style*="color: red"],
+body > p[style*="color: green"] {
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-md);
+  font-weight: 500;
+  margin: 0 auto 1.5rem auto;
+  max-width: 600px;
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+main > p[style*="color: red"],
+body > p[style*="color: red"] {
+  background-color: var(--error-bg) !important;
+  color: var(--error-color) !important;
+  border: 1px solid #fecaca;
+}
+
+main > p[style*="color: green"],
+body > p[style*="color: green"] {
+  background-color: var(--success-bg) !important;
+  color: var(--success-color) !important;
+  border: 1px solid #bbf7d0;
+}
+
+/* Article/Newsletter Containers */
+.container {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-left: 4px solid var(--primary-color);
+  border-radius: var(--radius-lg);
+  padding: 1.75rem;
+  margin: 0 auto 1.5rem auto;
+  max-width: 800px;
+  box-shadow: var(--shadow-sm);
+  text-align: left;
 }
 
 .box {
-  width: 480px;
-  height: 640px;
-  background-color: lightblue;
-  padding: 10px;
-  border: 2px solid blue;
-  margin: 10px;
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: #334155;
+  white-space: pre-wrap;
 }
 
-.container{
-  display: grid;
-  place-items: center;
+.container h3 {
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+  font-size: 1.4rem;
+  color: #0f172a;
 }
 
-.menu{
-  margin-top: 20px;
+/* Metadata underneath articles */
+main > p:has(+ p), main > p:last-of-type {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  margin: 0.5rem 0;
+}
+
+/* ==========================================================================
+   TABLES (Clean, Modern, Borderless Default Override)
+   ========================================================================== */
+table, table[border="1"] {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--border-color) !important;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background-color: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  margin: 1.5rem auto;
+  text-align: left;
+}
+
+table th {
+  background-color: var(--primary-light);
+  color: var(--primary-hover);
+  font-weight: 700;
+  font-size: 0.825rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 1rem 1.25rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border-color);
+}
+
+table td {
+  padding: 1rem 1.25rem;
+  font-size: 0.95rem;
+  color: #334155;
+  border-bottom: 1px solid var(--border-color);
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+}
+
+table tr:last-child td {
+  border-bottom: none;
+}
+
+table tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+/* ==========================================================================
+   FORMS & INPUTS
+   ========================================================================== */
+form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* Keep forms inside tables or menus inline/structured */
+table form,
+.menu form {
+  display: inline-block;
+  width: auto;
+  margin: 0;
+}
+
+/* Form Tables (Key-Value layout for create/edit) */
+table:has(label) {
+  margin-bottom: 1.5rem;
+}
+
+table:has(label) td:first-child {
+  width: 25%;
+  font-weight: 600;
+  color: #334155;
+  background-color: #f8fafc;
+  border-right: 1px solid var(--border-color) !important;
+}
+
+label {
+  display: inline-block;
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-bottom: 0.35rem;
+  text-align: center;
+}
+
+/* Matching width & centered alignment across text, password, email, select, and textarea */
+input[type="text"],
+input[type="password"],
+input[type="email"],
+textarea,
+select {
+  display: block;
+  width: 100%;
+  max-width: var(--input-max-width);
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0.75rem 1rem;
+  font-size: 0.95rem;
+  font-family: inherit;
+  color: var(--text-main);
+  background-color: var(--bg-card);
+  border: 1px solid #cbd5e1;
+  border-radius: var(--radius-sm);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+/* Full width inside form tables */
+table input[type="text"],
+table input[type="password"],
+table input[type="email"],
+table textarea,
+table select {
+  max-width: 100%;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+input[type="text"]:focus,
+input[type="password"]:focus,
+input[type="email"]:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.15);
+}
+
+textarea {
+  min-height: 160px;
+  max-width: 100%;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+/* Checkbox alignment */
+input[type="checkbox"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  cursor: pointer;
+  accent-color: var(--primary-color);
+}
+
+/* ==========================================================================
+   BUTTONS & ACTIONS
+   ========================================================================== */
+button, input[type="submit"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: var(--primary-color);
+  color: #ffffff;
+  border: 1px solid transparent;
+  padding: 0.65rem 1.25rem;
+  font-size: 0.925rem;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-decoration: none;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+button:hover, input[type="submit"]:hover {
+  background-color: var(--primary-hover);
+  transform: translateY(-1px);
+}
+
+button:active, input[type="submit"]:active {
+  transform: translateY(0);
+}
+
+/* Accent action buttons (menu actions & table buttons) */
+td button, td a button, .menu a button {
+  background-color: var(--accent-light);
+  color: var(--accent-color);
+  border: 1px solid #fdba74;
+  font-size: 0.85rem;
+  padding: 0.5rem 0.85rem;
+  margin: 0;
+}
+
+td button:hover, td a button:hover, .menu a button:hover {
+  background-color: var(--accent-color);
+  color: #ffffff;
+  border-color: var(--accent-color);
+}
+
+/* Danger / Delete buttons */
+form[action*="delete"] button {
+  background-color: #fff1f2;
+  color: var(--danger-color);
+  border: 1px solid #fecdd3;
+}
+
+form[action*="delete"] button:hover {
+  background-color: var(--danger-color);
+  color: #ffffff;
+  border-color: var(--danger-color);
+}
+
+/* ==========================================================================
+   LINKS
+   ========================================================================== */
+a {
+  color: var(--primary-color);
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.15s ease;
+}
+
+a:hover {
+  color: var(--accent-color);
+  text-decoration: underline;
+}
+
+/* Prevent link underline on buttons wrapped inside links */
+a:has(button) {
+  text-decoration: none !important;
+}
+
+/* ==========================================================================
+   FOOTER & NAVIGATION
+   ========================================================================== */
+footer {
+  margin-top: auto;
+  background-color: var(--bg-card);
+  border-top: 1px solid var(--border-color);
+  padding: 2rem;
+  text-align: center;
+}
+
+footer div {
+  margin-top: 0 !important;
+  display: flex;
+  justify-content: center;
+}
+
+footer button {
+  background-color: #f8fafc;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  padding: 0.65rem 1.25rem;
+  font-weight: 500;
+}
+
+footer button:hover {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+/* ==========================================================================
+   UTILITY & MISC
+   ========================================================================== */
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 1.5rem auto 0 auto;
+  width: 100%;
+}
+
+.menu > p {
+  width: 100%;
+  text-align: center;
+  margin: 0 0 0.25rem 0;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+h2 {
+  font-size: 1.4rem;
+  color: #334155;
+  margin-bottom: 1.5rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+/* Empty states */
+main > p:only-child {
+  background-color: var(--bg-card);
+  border: 1px dashed #cbd5e1;
+  border-radius: var(--radius-md);
+  padding: 2.5rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 1rem;
+  max-width: 600px;
+  margin: 1.5rem auto;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  header {
+    padding: 1.25rem 1rem;
+  }
+  header > p:first-child {
+    align-self: center;
+  }
+  main,
+  body:not(:has(main)) {
+    padding: 1.25rem 1rem;
+  }
+  table:has(label) td:first-child {
+    width: 35%;
+  }
+  table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
 }

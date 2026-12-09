@@ -17,7 +17,7 @@ initial-scale=1.0" />
 
   <body> 
     <header>
-
+      <p>logged in as: {{ request.user.username }}<br>Account type: {{ request.user.role }}</p>
       <h1> 
         {% block header %}  
         {% endblock header %} 
