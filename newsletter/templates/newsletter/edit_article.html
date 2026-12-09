@@ -34,7 +34,7 @@
                 <td>
                     <select name="publisher" id="publisher" required>
                     {% if article.publisher %}
-                    <option value="{{ article.publisher }}"> {{ article.publisher }}</option>
+                    <option value="{{ article.publisher_id }}"> {{ article.publisher }}</option>
                     {% endif %}
                     <option value="none">None</option>
                     {% for publisher in publishers %}
