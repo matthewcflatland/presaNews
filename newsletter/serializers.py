@@ -46,6 +46,7 @@ class UserSerializer(serializers.ModelSerializer):
             "username",
             "password",
             "email",
+            "role",
             "publisher",
             "publisher_subscriptions",
             "journalist_subscriptions"

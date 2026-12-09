@@ -23,5 +23,5 @@ urlpatterns = [
     path("", include("grabsomore.urls")),
     path("newsletter/", include("newsletter.urls")),
     path("", include("newsletter.api_urls")),
-    path('api-token-auth/', views.obtain_auth_token),
+    path('api/token/', views.obtain_auth_token),
 ]
