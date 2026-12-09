@@ -138,6 +138,7 @@ def register_user(request):
                         username=username,
                         password=password,
                         email=email,
+                        role=account_type,
                     )
                     Token.objects.get_or_create(user=user)
             except IntegrityError:

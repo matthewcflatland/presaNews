@@ -392,7 +392,7 @@ def create_article(request):
             pub_id = request.POST.get("publisher")
 
             publisher = get_publisher(pub_id)
-            
+
             if not title or not content:
                 return render(
                     request,
@@ -511,7 +511,7 @@ def edit_article(request, article_id):
         return render(
             request, "newsletter/edit_article.html",
             {
-                "article": article, 
+                "article": article,
                 "user_group": group_name,
                 "publishers": publishers
             }
@@ -755,8 +755,15 @@ def list_newsletters(request):
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def display_newsletter(request, newsletter_id):
     """Renders a requested newsletter page with newsletter information"""
-    newsletter = Newsletter.objects.get(id=newsletter_id)
-    articles = newsletter.articles.all()
+    try:
+        newsletter = Newsletter.objects.get(id=newsletter_id)
+        articles = newsletter.articles.all()
+    except Newsletter.DoesNotExist:
+        return render(
+            request,
+            "newsletter/list_newsletters.html",
+            {"error": "Newsletter does not exist."}
+        )
 
     return render(
         request,
