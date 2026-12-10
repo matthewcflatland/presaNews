@@ -137,4 +137,4 @@ GitHub.sublime-settings
 .history
 
 # Cspell #
-.cspell.json
+cspell.json
