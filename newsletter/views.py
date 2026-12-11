@@ -183,17 +183,14 @@ def api_retrieve_article(request, article_id):
             try:
                 # if article exists then delete
                 article = Article.objects.get(id=article_id)
-                if user.role == "Journalist":
-                    if article.author == user:
-                        article.delete()
-                    else:
-                        return Response(
-                            data=("You do not have permission "
-                                  "to delete this article."),
-                            status=status.HTTP_403_FORBIDDEN,
-                        )
-                else:
+                if check_can_edit(user, article):
                     article.delete()
+                else:
+                    return Response(
+                        data=("You do not have permission "
+                              "to delete this article."),
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
 
                 return Response(
                     data="Deleted Successfully",
