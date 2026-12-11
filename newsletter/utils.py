@@ -5,7 +5,10 @@ from .models import Publisher
 
 
 def build_email(users, article):
-
+    """
+    Build email objects for a list of users with a new approved article
+    notification.
+    """
     emails = []
     for user in users:
         # Email subject line
@@ -25,6 +28,10 @@ def build_email(users, article):
 
 
 def get_publisher(pub_id):
+    """
+    Retrieve a publisher object based on its ID.
+    If the ID is "none" or the publisher does not exist, return None.
+    """
     if pub_id == "none":
         return None
     else:
@@ -32,3 +39,16 @@ def get_publisher(pub_id):
             return Publisher.objects.get(id=pub_id)
         except Publisher.DoesNotExist:
             return None
+
+
+def check_can_edit(user, article):
+    """
+    Check if the given user is the author of the specified article.
+    Returns True if the user is the author, False otherwise.
+    """
+    if user.role == "Editor":
+        return True
+    if user.role == "Journalist":
+        if article.author == user:
+            return True
+    return False
