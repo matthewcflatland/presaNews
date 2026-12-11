@@ -52,3 +52,17 @@ def check_can_edit(user, article):
         if article.author == user:
             return True
     return False
+
+
+def check_can_approve(user, article):
+    """
+    Check if the given user has the role of Editor and
+    article approval status.
+    Returns True if the user can approve articles and
+    article is not yet approved, False otherwise.
+    """
+    if user.role == "Editor":
+        if article.approved:
+            return False
+        return True
+    return False
