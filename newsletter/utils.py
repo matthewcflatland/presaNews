@@ -1,8 +1,10 @@
 import requests
 from grabsomore.models import CustomUser
 from rest_framework.authtoken.models import Token
-from django.core.mail import EmailMessage  # Used to create and send emails
+from django.core.mail import EmailMessage, get_connection  # Used to create and send emails
 from django.urls import reverse
+from django.db.models import Q
+from datetime import datetime
 from .models import Publisher
 
 
@@ -18,8 +20,8 @@ def build_email(users, article):
 
         # Email message body
         body = (f"Hello {user.username},\n\n"
-                "There is a new article from your subscripiton:\n\n"
-                f"127.0.0.1:8000/newsletter/article/{article.id}"
+                "There is a new article from your subscriptions:\n\n"
+                f"http://127.0.0.1:8000/newsletter/article/{article.id}"
                 )
 
         # Create the email object, setting the recipient to the user's email
@@ -72,8 +74,12 @@ def check_can_approve(user, article):
 
 def approve_article(request, article):
     """emails all subscribed users with newly approved article"""
-    # query all users that have subscribed to approved article
-    # journalist or publisher
+    # Sets article to approved and the date it was approved.
+    article.approved = True
+    article.approved_date = datetime.now()
+    article.save()
+
+    # Sends POST request to /api/approved
     try:
         user = request.user
         token = Token.objects.get(user=user)
@@ -86,8 +92,11 @@ def approve_article(request, article):
             headers=header)
     except (Token.DoesNotExist, requests.exceptions.RequestException):
         return (
-            "Error: Unable to approve article. Please try again later."
+            "Error: Unable to reach API Endpoint. Please try again later."
         )
+
+    # Query all users that have subscribed to approved article
+    # journalist or publisher.
     if article.publisher is None:
         users = CustomUser.objects.filter(
             journalist_subscriptions=article.author)
@@ -97,5 +106,6 @@ def approve_article(request, article):
             Q(publisher_subscriptions=article.publisher)
             ).distinct()
 
+    # Sends the emails of the approved article to subscribed readers.
     emails = build_email(users, article)
     get_connection().send_messages(emails)

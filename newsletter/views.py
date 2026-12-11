@@ -147,21 +147,15 @@ def api_retrieve_article(request, article_id):
                     )
 
             # verifies user is an Editor before approving article
-            if article.approved is False:
-                if approve is True:
-                    if group_name == "Editor":
-                        article.approved = True
-                        article.save()
-                        approve_article(request, article)
-                    else:
-                        msg = "Do not have authorization to approve articles."
-                        return Response(
-                            data=msg,
-                            status=status.HTTP_403_FORBIDDEN
-                        )
-                else:
-                    article.save()
+            if check_can_approve(user, article):
+                approve_article(request, article)
             else:
+                if approve:
+                    msg = "Do not have authorization to approve articles."
+                    return Response(
+                        data=msg,
+                        status=status.HTTP_403_FORBIDDEN
+                    )
                 article.save()
 
             serializer = ArticleSerializer(article)
