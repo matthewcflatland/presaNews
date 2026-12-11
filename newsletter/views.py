@@ -44,8 +44,6 @@ def api_approved(request):
                     status=status.HTTP_404_NOT_FOUND,
                 )
 
-            article.approved = True
-            article.approved_date = datetime.now()
             article.save()
             return Response(
                 data="Article approved.",
@@ -381,7 +379,7 @@ def create_article(request):
                     {"error": "Title and Content are required."}
                     )
 
-            article = Article.objects.create(
+            Article.objects.create(
                 title=title,
                 content=content,
                 author=user,
@@ -419,7 +417,9 @@ def delete_article(request, article_id):
             article = Article.objects.get(id=article_id)
             if check_can_edit(user, article):
                 article.delete()
-                return HttpResponseRedirect(reverse("newsletter:list_articles"))
+                return HttpResponseRedirect(
+                    reverse("newsletter:list_articles")
+                    )
             else:
                 error = "You do not have permission to delete this article."
                 return render(
@@ -464,7 +464,6 @@ def edit_article(request, article_id):
             if request.method == "POST":
                 new_title = request.POST.get("new_title")
                 new_content = request.POST.get("new_content")
-                approve = request.POST.get("approve")
                 pub_id = request.POST.get("publisher")
                 publisher = get_publisher(pub_id)
 
@@ -610,7 +609,7 @@ def create_newsletter(request):
                     {"error": "Title and Description are required."}
                     )
 
-            newsletter = Newsletter.objects.create(
+            Newsletter.objects.create(
                 title=title,
                 description=description,
                 author=user,
