@@ -8,7 +8,11 @@ from django.db.models import Q
 from datetime import datetime
 from .models import Article, Newsletter, Publisher
 from grabsomore.models import CustomUser
-from .utils import build_email, get_publisher
+from .utils import (
+    build_email,
+    get_publisher,
+    check_can_edit,
+    )
 from rest_framework.decorators import (
     api_view,
     authentication_classes,
@@ -495,70 +499,60 @@ def edit_article(request, article_id):
                 "newsletter/list_articles.html",
                 {"error": "The article does not exist."}
             )
+        if check_can_edit(user, article):
+            if request.method == "POST":
+                new_title = request.POST.get("new_title")
+                new_content = request.POST.get("new_content")
+                approve = request.POST.get("approve")
+                pub_id = request.POST.get("publisher")
+                publisher = get_publisher(pub_id)
 
-        if request.method == "POST":
-            new_title = request.POST.get("new_title")
-            new_content = request.POST.get("new_content")
-            approve = request.POST.get("approve")
-            pub_id = request.POST.get("publisher")
-            publisher = get_publisher(pub_id)
+                if not new_title or not new_content:
+                    return render(
+                        request,
+                        "newsletter/edit_article.html",
+                        {"error": "Title and Content are required."}
+                        )
 
-            if not new_title or not new_content:
-                return render(
-                    request,
-                    "newsletter/edit_article.html",
-                    {"error": "Title and Content are required."}
-                    )
+                article.title = new_title
+                article.content = new_content
+                article.publisher = publisher
 
-            article.title = new_title
-            article.content = new_content
-            article.publisher = publisher
-
-            # checks if user is an editor and if they can approve the article
-            if group_name == "Editor":
-                if article.approved:
-                    article.save()
-                else:
-                    if approve == "True":
-                        article.approved = True
+                # checks if user is an editor and if they can approve
+                # the article
+                if group_name == "Editor":
+                    if article.approved:
                         article.save()
-                        approve_article(request, article)
                     else:
-                        article.save()
-            else:
-                article.save()
+                        if approve == "True":
+                            article.approved = True
+                            article.save()
+                            approve_article(request, article)
+                        else:
+                            article.save()
+                else:
+                    article.save()
 
-            return redirect(reverse("newsletter:list_articles"))
+                return redirect(reverse("newsletter:list_articles"))
+        else:
+            error = "You do not have permission to edit this article."
+            return render(
+                request,
+                "newsletter/list_articles.html",
+                {"error": error}
+            )
 
         # Show form when page is first loaded (GET request)
-        if user.role == "Journalist":
-            if article.author == user:
-                publishers = Publisher.objects.exclude(name=article.publisher)
-                return render(
-                    request, "newsletter/edit_article.html",
-                    {
-                        "article": article,
-                        "user_group": group_name,
-                        "publishers": publishers
-                    }
-                )
-            else:
-                error = "You do not have permission to edit this article."
-                return render(
-                    request,
-                    "newsletter/list_articles.html",
-                    {"error": error}
-                )
-        else:
-            publishers = Publisher.objects.exclude(name=article.publisher)
-            return render(
-                request, "newsletter/edit_article.html",
-                {
-                    "article": article,
-                    "user_group": group_name,
-                    "publishers": publishers
-                }
-            )
+
+        publishers = Publisher.objects.exclude(name=article.publisher)
+        return render(
+            request, "newsletter/edit_article.html",
+            {
+                "article": article,
+                "user_group": group_name,
+                "publishers": publishers
+            }
+        )
     else:
         return render(
             request,
