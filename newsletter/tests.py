@@ -10,6 +10,7 @@ from grabsomore.utils import (
     create_journalist,
     create_editor
     )
+from .utils import approve_article
 from .models import Article, Newsletter, Publisher
 from datetime import datetime
 
@@ -104,18 +105,21 @@ class SingleArticleAPITestCase(APITestCase):
             username='journalist',
             email='journalist@test.com',
             password='password',
+            role='Journalist',
             publisher=self.testpublisher
         )
         self.reader = self.User.objects.create_user(
             username='reader',
             email='reader@test.com',
             password='password',
+            role='Reader',
             publisher=None
         )
         self.editor = self.User.objects.create_user(
             username='editor',
             email='editor@test.com',
             password='password',
+            role='Editor',
             publisher=self.testpublisher
         )
         self.journalist.groups.add(create_journalist())
@@ -207,7 +211,7 @@ class SingleArticleAPITestCase(APITestCase):
         self.assertEqual(
             updated_response.data['title'], "test Article updated!2")
 
-    @patch('newsletter.views.approve_article')
+    @patch('newsletter.utils.requests.post')
     def test_api_edit_article_editor_approved(self, mock_fetch):
         """testing API endpoint editor role editing an article
         and approving it"""
@@ -387,18 +391,21 @@ class NewsletterTestCase(TestCase):
             username='journalist',
             email='journalist@test.com',
             password='password',
+            role='Journalist',
             publisher=self.testpublisher
         )
         self.reader = self.User.objects.create_user(
             username='reader',
             email='reader@test.com',
             password='password',
+            role='Reader',
             publisher=None
         )
         self.editor = self.User.objects.create_user(
             username='editor',
             email='editor@test.com',
             password='password',
+            role='Editor',
             publisher=self.testpublisher
         )
         self.journalist.groups.add(create_journalist())
