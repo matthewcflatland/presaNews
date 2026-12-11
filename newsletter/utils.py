@@ -1,7 +1,7 @@
 import requests
 from grabsomore.models import CustomUser
 from rest_framework.authtoken.models import Token
-from django.core.mail import EmailMessage, get_connection  # Used to create and send emails
+from django.core.mail import EmailMessage, get_connection
 from django.urls import reverse
 from django.db.models import Q
 from datetime import datetime
@@ -79,26 +79,6 @@ def approve_article(request, article):
     article.approved_date = datetime.now()
     article.save()
 
-    # Sends POST request to /api/approved
-    try:
-        user = request.user
-        token = Token.objects.get(user=user)
-        data = {"article_id": article.id}
-        url = reverse('api_approved')
-        header = {"Authorization": f"token {token}"}
-        response = requests.post(
-            f"http://localhost:8000{url}",
-            json=data,
-            headers=header)
-    except (Token.DoesNotExist):
-        return (
-            "Error: Invalid token. Please log in again."
-        )
-    except requests.exceptions.Timeout:
-        return (
-            "Error: Request timed out. Please try again later."
-        )
-
     # Query all users that have subscribed to approved article
     # journalist or publisher.
     if article.publisher is None:
@@ -113,3 +93,23 @@ def approve_article(request, article):
     # Sends the emails of the approved article to subscribed readers.
     emails = build_email(users, article)
     get_connection().send_messages(emails)
+
+    # Sends POST request to /api/approved
+    try:
+        user = request.user
+        token = Token.objects.get(user=user)
+        data = {"article_id": article.id}
+        url = reverse('api_approved')
+        header = {"Authorization": f"token {token}"}
+        requests.post(
+            f"http://localhost:8000{url}",
+            json=data,
+            headers=header)
+    except (Token.DoesNotExist):
+        return (
+            "Error: Invalid token. Please log in again."
+        )
+    except requests.exceptions.Timeout:
+        return (
+            "Error: Request timed out. Please try again later."
+        )
