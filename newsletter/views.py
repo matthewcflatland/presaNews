@@ -722,50 +722,34 @@ def edit_newsletter(request, newsletter_id):
                 "newsletter/list_newsletters.html",
                 {"error": "The newsletter does not exist."}
             )
+        if check_can_edit(user, newsletter):
+            if request.method == "POST":
+                new_title = request.POST.get("new_title")
+                new_description = request.POST.get("new_description")
+                article = request.POST.get("articles")
 
-        if request.method == "POST":
-            new_title = request.POST.get("new_title")
-            new_description = request.POST.get("new_description")
-            article = request.POST.get("articles")
+                if not new_title or not new_description:
+                    return render(
+                        request,
+                        "newsletter/edit_newsletter.html",
+                        {"error": "Title and Description are required."}
+                        )
 
-            if not new_title or not new_description:
-                return render(
-                    request,
-                    "newsletter/edit_newsletter.html",
-                    {"error": "Title and Description are required."}
-                    )
+                newsletter.title = new_title
+                newsletter.description = new_description
+                if article != "none":
+                    newsletter.articles.remove(article)
+                newsletter.save()
 
-            newsletter.title = new_title
-            newsletter.description = new_description
-            if article != "none":
-                newsletter.articles.remove(article)
-            newsletter.save()
-
-            return redirect(reverse("newsletter:list_newsletters"))
+                return redirect(reverse("newsletter:list_newsletters"))
 
         # Show form when page is first loaded (GET request)
-        if user.role == "Journalist":
-            if newsletter.author == user:
-                return render(
-                    request,
-                    "newsletter/edit_newsletter.html",
-                    {"newsletter": newsletter,
-                     "articles": articles}
-                )
-            else:
-                error = "You do not have permission to edit this newsletter."
-                return render(
-                    request,
-                    "newsletter/list_newsletters.html",
-                    {"error": error}
-                )
-        else:
-            return render(
-                request,
-                "newsletter/edit_newsletter.html",
-                {"newsletter": newsletter,
-                 "articles": articles}
-            )
+        return render(
+            request,
+            "newsletter/edit_newsletter.html",
+            {"newsletter": newsletter,
+                "articles": articles}
+        )
     else:
         return render(
             request,
