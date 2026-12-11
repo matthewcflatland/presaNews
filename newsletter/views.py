@@ -135,24 +135,17 @@ def api_retrieve_article(request, article_id):
                     status=status.HTTP_400_BAD_REQUEST,
                     )
             # updates article with new information
-            if user.role == "Journalist":
-                if article.author == user:
-                    article.title = new_title
-                    article.content = new_content
-                    if pub_id:
-                        publisher = get_publisher(pub_id)
-                        article.publisher = publisher
-                else:
-                    error = "You do not have permission to edit this article."
-                    return Response(
-                        data=error, status=status.HTTP_403_FORBIDDEN
-                        )
-            else:
+            if check_can_edit(user, article):
                 article.title = new_title
                 article.content = new_content
                 if pub_id:
                     publisher = get_publisher(pub_id)
                     article.publisher = publisher
+            else:
+                error = "You do not have permission to edit this article."
+                return Response(
+                    data=error, status=status.HTTP_403_FORBIDDEN
+                    )
 
             # verifies user is an Editor before approving article
             if article.approved is False:
