@@ -82,7 +82,7 @@ def api_view_subscriptions(request):
     return Response(data=serializer.data, status=status.HTTP_200_OK)
 
 
-@api_view(['GET', 'PUT', 'Delete'])
+@api_view(['GET', 'PUT', 'DELETE'])
 @authentication_classes((TokenAuthentication,))
 @permission_classes((IsAuthenticated,))
 def api_retrieve_article(request, article_id):
