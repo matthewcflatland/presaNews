@@ -12,6 +12,7 @@ from .utils import (
     build_email,
     get_publisher,
     check_can_edit,
+    check_can_approve,
     )
 from rest_framework.decorators import (
     api_view,
@@ -373,16 +374,20 @@ def approve_article(request, article):
     """emails all subscribed users with newly approved article"""
     # query all users that have subscribed to approved article
     # journalist or publisher
-    user = request.user
-    token = Token.objects.get(user=user)
-    data = {"article_id": article.id}
-    url = reverse('api_approved')
-    header = {"Authorization": f"token {token}"}
-    response = requests.post(
-        f"http://localhost:8000/{url}",
-        json=data,
-        headers=header)
-
+    try:
+        user = request.user
+        token = Token.objects.get(user=user)
+        data = {"article_id": article.id}
+        url = reverse('api_approved')
+        header = {"Authorization": f"token {token}"}
+        response = requests.post(
+            f"http://localhost:8000{url}",
+            json=data,
+            headers=header)
+    except (Token.DoesNotExist, requests.exceptions.RequestException):
+        return (
+            "Error: Unable to approve article. Please try again later."
+        )
     if article.publisher is None:
         users = CustomUser.objects.filter(
             journalist_subscriptions=article.author)
@@ -393,8 +398,7 @@ def approve_article(request, article):
             ).distinct()
 
     emails = build_email(users, article)
-    for email in emails:
-        email.send()
+    get_connection().send_messages(emails)
 
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
@@ -518,16 +522,8 @@ def edit_article(request, article_id):
 
                 # checks if user is an editor and if they can approve
                 # the article
-                if group_name == "Editor":
-                    if article.approved:
-                        article.save()
-                    else:
-                        if approve == "True":
-                            article.approved = True
-                            article.save()
-                            approve_article(request, article)
-                        else:
-                            article.save()
+                if check_can_approve(user, article):
+                    approve_article(request, article)
                 else:
                     article.save()
 
