@@ -90,9 +90,13 @@ def approve_article(request, article):
             f"http://localhost:8000{url}",
             json=data,
             headers=header)
-    except (Token.DoesNotExist, requests.exceptions.RequestException):
+    except (Token.DoesNotExist):
         return (
-            "Error: Unable to reach API Endpoint. Please try again later."
+            "Error: Invalid token. Please log in again."
+        )
+    except requests.exceptions.Timeout:
+        return (
+            "Error: Request timed out. Please try again later."
         )
 
     # Query all users that have subscribed to approved article
