@@ -26,11 +26,6 @@ urlpatterns = [
         name="create_article"
     ),
     path(
-        "review_article",
-        views.approve_article,
-        name="review_article"
-        ),
-    path(
         "list_newsletters",
         views.list_newsletters,
         name="list_newsletters"
