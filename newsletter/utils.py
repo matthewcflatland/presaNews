@@ -1,6 +1,8 @@
+import requests
+from grabsomore.models import CustomUser
+from rest_framework.authtoken.models import Token
 from django.core.mail import EmailMessage  # Used to create and send emails
-from django.http import HttpResponse
-from django.views.generic import View
+from django.urls import reverse
 from .models import Publisher
 
 
@@ -66,3 +68,34 @@ def check_can_approve(user, article):
             return False
         return True
     return False
+
+
+def approve_article(request, article):
+    """emails all subscribed users with newly approved article"""
+    # query all users that have subscribed to approved article
+    # journalist or publisher
+    try:
+        user = request.user
+        token = Token.objects.get(user=user)
+        data = {"article_id": article.id}
+        url = reverse('api_approved')
+        header = {"Authorization": f"token {token}"}
+        response = requests.post(
+            f"http://localhost:8000{url}",
+            json=data,
+            headers=header)
+    except (Token.DoesNotExist, requests.exceptions.RequestException):
+        return (
+            "Error: Unable to approve article. Please try again later."
+        )
+    if article.publisher is None:
+        users = CustomUser.objects.filter(
+            journalist_subscriptions=article.author)
+    else:
+        users = CustomUser.objects.filter(
+            Q(journalist_subscriptions=article.author) |
+            Q(publisher_subscriptions=article.publisher)
+            ).distinct()
+
+    emails = build_email(users, article)
+    get_connection().send_messages(emails)

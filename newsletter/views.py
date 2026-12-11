@@ -1,4 +1,3 @@
-import requests
 from django.shortcuts import render, redirect
 from django.http import HttpResponseRedirect
 from django.urls import reverse, reverse_lazy
@@ -9,17 +8,16 @@ from datetime import datetime
 from .models import Article, Newsletter, Publisher
 from grabsomore.models import CustomUser
 from .utils import (
-    build_email,
     get_publisher,
     check_can_edit,
     check_can_approve,
+    approve_article
     )
 from rest_framework.decorators import (
     api_view,
     authentication_classes,
     permission_classes
     )
-from rest_framework.authtoken.models import Token
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -368,37 +366,6 @@ def subscribe_publisher(request, article_id):
                 "newsletter/list_articles.html",
                 {"error": "Do not have permission to subscribe"}
             )
-
-
-def approve_article(request, article):
-    """emails all subscribed users with newly approved article"""
-    # query all users that have subscribed to approved article
-    # journalist or publisher
-    try:
-        user = request.user
-        token = Token.objects.get(user=user)
-        data = {"article_id": article.id}
-        url = reverse('api_approved')
-        header = {"Authorization": f"token {token}"}
-        response = requests.post(
-            f"http://localhost:8000{url}",
-            json=data,
-            headers=header)
-    except (Token.DoesNotExist, requests.exceptions.RequestException):
-        return (
-            "Error: Unable to approve article. Please try again later."
-        )
-    if article.publisher is None:
-        users = CustomUser.objects.filter(
-            journalist_subscriptions=article.author)
-    else:
-        users = CustomUser.objects.filter(
-            Q(journalist_subscriptions=article.author) |
-            Q(publisher_subscriptions=article.publisher)
-            ).distinct()
-
-    emails = build_email(users, article)
-    get_connection().send_messages(emails)
 
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
