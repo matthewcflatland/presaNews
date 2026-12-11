@@ -464,8 +464,16 @@ def delete_article(request, article_id):
     if user.has_perms(["newsletter.delete_article"]):
         try:
             article = Article.objects.get(id=article_id)
-            article.delete()
-            return HttpResponseRedirect(reverse("newsletter:list_articles"))
+            if check_can_edit(user, article):
+                article.delete()
+                return HttpResponseRedirect(reverse("newsletter:list_articles"))
+            else:
+                error = "You do not have permission to delete this article."
+                return render(
+                    request,
+                    "newsletter/list_articles.html",
+                    {"error": error}
+                )
 
         except Article.DoesNotExist:
             return render(
@@ -689,9 +697,18 @@ def delete_newsletter(request, newsletter_id):
     if user.has_perms(["newsletter.delete_newsletter"]):
         try:
             newsletter = Newsletter.objects.get(id=newsletter_id)
-            newsletter.delete()
-            return HttpResponseRedirect(reverse("newsletter:list_newsletters"))
-
+            if check_can_edit(user, newsletter):
+                newsletter.delete()
+                return HttpResponseRedirect(
+                    reverse("newsletter:list_newsletters")
+                    )
+            else:
+                error = "You do not have permission to delete this newsletter."
+                return render(
+                    request,
+                    "newsletter/list_newsletters.html",
+                    {"error": error}
+                )
         except Newsletter.DoesNotExist:
             return render(
                 request,
@@ -742,6 +759,13 @@ def edit_newsletter(request, newsletter_id):
                 newsletter.save()
 
                 return redirect(reverse("newsletter:list_newsletters"))
+        else:
+            error = "You do not have permission to edit this newsletter."
+            return render(
+                request,
+                "newsletter/list_newsletters.html",
+                {"error": error}
+            )
 
         # Show form when page is first loaded (GET request)
         return render(
