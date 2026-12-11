@@ -108,8 +108,6 @@ def api_retrieve_article(request, article_id):
     # put request to edit an article
     elif request.method == "PUT":
         user = request.user
-        user_group = user.groups.first()
-        group_name = user_group.name if user_group else None
 
         if user.has_perms(["newsletter.change_article"]):
             try:
