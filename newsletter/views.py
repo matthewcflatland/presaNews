@@ -831,3 +831,87 @@ def add_article(request, newsletter_id):
             "newsletter/add_article.html",
             {"error": "You do not have permission to edit newsletters."}
         )
+
+@login_required(login_url=reverse_lazy("grabsomore:login"))
+def create_publisher(request):
+    """Creates a new Publisher"""
+    user = request.user
+    # checks if user has permission to create publishers
+    if user.has_perms(["newsletter.add_publisher"]):
+
+        if request.method == "POST":
+            name = request.POST.get("name")
+            description = request.POST.get("description")
+
+            if not name or not description:
+                return render(
+                    request,
+                    "newsletter/create_publisher.html",
+                    {"error": "Name and Description are required."}
+                    )
+
+            Publisher.objects.create(
+                name=name,
+                description=description,
+                created_at=datetime.now()
+            )
+
+            return redirect(reverse("newsletter:list_publishers"))
+
+        # Show form when page is first loaded (GET request)
+        return render(
+            request,
+            "newsletter/create_publisher.html"
+        )
+
+    else:
+        return render(
+            request,
+            "newsletter/list_publishers.html",
+            {"error": "You do not have permission to create publishers."}
+        )
+
+@login_required(login_url=reverse_lazy("grabsomore:login"))
+def edit_publisher(request, publisher_id):
+    """Renders edit publisher page with publisher information"""
+    user = request.user
+    # checks if user has permission to edit publishers
+    if user.has_perms(["newsletter.change_publisher"]):
+        try:
+            publisher = Publisher.objects.get(id=publisher_id)
+
+        except Publisher.DoesNotExist:
+            return render(
+                request,
+                "newsletter/list_publishers.html",
+                {"error": "The publisher does not exist."}
+            )
+        if request.method == "POST":
+            new_name = request.POST.get("new_name")
+            new_description = request.POST.get("new_description")
+
+            if not new_name or not new_description:
+                return render(
+                    request,
+                    "newsletter/edit_publisher.html",
+                    {"error": "Name and Description are required."}
+                    )
+
+            publisher.name = new_name
+            publisher.description = new_description
+            publisher.save()
+
+            return redirect(reverse("newsletter:list_publishers"))
+
+        # Show form when page is first loaded (GET request)
+        return render(
+            request,
+            "newsletter/edit_publisher.html",
+            {"publisher": publisher}
+        )
+    else:
+        return render(
+            request,
+            "newsletter/list_publishers.html",
+            {"error": "You do not have permission to edit publishers."}
+        )

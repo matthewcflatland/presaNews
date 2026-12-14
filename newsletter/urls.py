@@ -70,4 +70,14 @@ urlpatterns = [
         views.add_article,
         name="add_article"
     ),
+    path(
+        "create_publisher/",
+        views.create_publisher,
+        name="create_publisher"
+    ),
+    path(
+        "edit_publisher/<int:publisher_id>/",
+        views.edit_publisher,
+        name="edit_publisher"
+    ),
 ]
