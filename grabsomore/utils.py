@@ -64,6 +64,22 @@ def create_editor():
                 codename="add_newsletter",
                 content_type__app_label="newsletter"
             ),
+            Permission.objects.get(
+                codename="add_publisher",
+                content_type__app_label="newsletter"
+            ),
+            Permission.objects.get(
+                codename="view_publisher",
+                content_type__app_label="newsletter"
+            ),
+            Permission.objects.get(
+                codename="delete_publisher",
+                content_type__app_label="newsletter"
+            ),
+            Permission.objects.get(
+                codename="change_publisher",
+                content_type__app_label="newsletter"
+            ),
         ])
         group.save()
 

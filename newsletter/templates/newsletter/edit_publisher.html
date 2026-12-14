@@ -16,51 +16,37 @@
         {% csrf_token %}
         <table border="1" cellpadding="10" cellspacing="0">
             <tr>
-                <td><label for="title">Title:</label></td>
-                <td><input type="text" id="title" name="new_title" value="{{ newsletter.title }}" required /></td>
+                <td><label for="name">Name:</label></td>
+                <td><input type="text" id="name" name="new_name" value="{{ publisher.name }}" required /></td>
             </tr>
             <tr>
-                <td><label for="description">Description:</label></td>
+                <td><label for="user_list">Select A User To Remove: </label></td>
                 <td>
-                  <textarea id="description" name="new_description" required>{{ newsletter.description }}</textarea> 
-                </td>
-            </tr>
-            <tr>
-                <td><label for="author">Author:</label></td>
-                <td><p>{{ newsletter.author }}</p></td>            
-            </tr>
-            <tr>
-                <td><label for="date">Created On:</label></td>
-                <td><p>{{ newsletter.created_at }}</p></td>                
-            </tr>            
-            <tr>
-                <td><label for="account_type">Select An Article To Remove: </label></td>
-                <td>
-                    {% if articles %}
-                        <select name="articles" id="article">
+                    {% if users %}
+                        <select name="users" id="user">
                             <option value="none">None</option>
-                            {% for article in articles %}
-                            <option value="{{ article.id }}">{{ article.title }}</option>
+                            {% for user in users %}
+                            <option value="{{ user.id }}">{{ user.username }}</option>
                             {% endfor %}
                         </select>
                     {% else %}
                         <p> None </p>
                     {% endif %} 
                 </td>
-            </tr>
+            </tr>         
         </table>
         <br>
         <button type="submit">Save Edits</button>
     </form>
 
     <div class="menu">
-        <form action="{% url 'newsletter:delete_newsletter' newsletter.id %}" method="post">
+        <form action="{% url 'newsletter:delete_publisher' publisher.id %}" method="post">
             {% csrf_token %}
             
-            <button type="submit">Delete Post</button>
+            <button type="submit">Delete Publisher</button>
         </form>
         <br>
-            <a href="{% url 'newsletter:list_newsletters' %}">
+            <a href="{% url 'newsletter:list_publishers' %}">
                 <button>📋 back</button>
             </a>  
     </div>
