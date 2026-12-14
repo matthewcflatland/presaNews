@@ -5,6 +5,11 @@ from django.db import models
 class Publisher(models.Model):
     """Model to represent a publisher in the system."""
     name = models.CharField(max_length=100, unique=True)
+    creator = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="created_publishers"
+        )
     # The name of the publisher, like "Tech News Daily"
 
     def __str__(self):
