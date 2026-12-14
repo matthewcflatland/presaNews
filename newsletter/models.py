@@ -4,7 +4,7 @@ from django.db import models
 
 class Publisher(models.Model):
     """Model to represent a publisher in the system."""
-    name = models.CharField(max_length=100)
+    name = models.CharField(max_length=100, unique=True)
     # The name of the publisher, like "Tech News Daily"
 
     def __str__(self):
