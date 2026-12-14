@@ -1,3 +1,4 @@
+from django.db import transaction, IntegrityError
 from django.shortcuts import render, redirect
 from django.http import HttpResponseRedirect
 from django.urls import reverse, reverse_lazy
@@ -849,9 +850,21 @@ def create_publisher(request):
                     "newsletter/create_publisher.html",
                     {"error": "Name is required."}
                     )
-            Publisher.objects.get_or_create(name=name)[0]
+            try:
+                with transaction.atomic():
+                    Publisher.objects.get_or_create(
+                        name=name,
+                        creator=current_user
+                    )[0]
+                    current_user.publisher.add(Publisher.objects.get(name=name))
+                    return redirect(reverse("newsletter:list_publishers"))
 
-            return redirect(reverse("newsletter:list_publishers"))
+            except IntegrityError:
+                return render(
+                    request,
+                    "newsletter/create_publisher.html",
+                    {"error": "A publisher with that name already exists."}
+                )
 
         # Show form when page is first loaded (GET request)
         return render(
@@ -924,7 +937,7 @@ def list_publishers(request):
     current_user = request.user
 
     if current_user.has_perms(["newsletter.view_publisher"]):
-        publishers = Publisher.objects.all()
+        publishers = Publisher.objects.filter(creator=current_user)
         edit_perm = False
         if current_user.has_perms(["newsletter.change_publisher"]):
             edit_perm = True
@@ -981,7 +994,9 @@ def add_users(request, publisher_id):
         try:
             publisher = Publisher.objects.get(id=publisher_id)
             users = CustomUser.objects.exclude(
-                Q(publisher=publisher) | Q(role="Reader") | Q(role=None)
+                Q(publisher=publisher) |
+                Q(role="Reader") |
+                Q(role=None) |
             )
 
         except Publisher.DoesNotExist:
