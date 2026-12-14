@@ -149,14 +149,14 @@ def register_user(request):
                         elif account_type == "Editor":
                             editor_group = create_editor()
                             user.groups.add(editor_group)
-                            user.journalist_subscriptions.set([])
-                            user.publisher_subscriptions.set([])
+                            user.journalist_subscriptions.clear()
+                            user.publisher_subscriptions.clear()
 
                         elif account_type == "Journalist":
                             journalist_group = create_journalist()
                             user.groups.add(journalist_group)
-                            user.journalist_subscriptions.set([])
-                            user.publisher_subscriptions.set([])
+                            user.journalist_subscriptions.clear()
+                            user.publisher_subscriptions.clear()
                         else:
                             # If account type is invalid, do nothing (or handle error)
                             return render(request, "grabsomore/account_type.html", {

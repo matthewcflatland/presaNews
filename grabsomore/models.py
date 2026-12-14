@@ -34,19 +34,17 @@ class CustomUser(AbstractUser):
     REQUIRED_FIELDS = ['email']
 
     publisher = models.ManyToManyField(
-        Publisher, null=True, blank=True
+        Publisher, blank=True
         )
 
     publisher_subscriptions = models.ManyToManyField(
         Publisher, related_name="subscriptions_publisher",
-        null=True,
         blank=True
         )
 
     journalist_subscriptions = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
         related_name="subscriptions_journalist",
-        null=True,
         blank=True
         )
 
