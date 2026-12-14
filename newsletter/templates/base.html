@@ -24,11 +24,12 @@ initial-scale=1.0" />
       </h1> 
       <!-- Add navigation links or other header content here --> 
     </header>
-    {% if error %}
-      <p style="color: red;">{{ error }}</p>
-    {% endif %}
-    {% if notification %}
-      <p style="color: green;">{{ notification }}</p>
+    {% if messages %}
+      <ul class="messages">
+        {% for message in messages %}
+          <li class="{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+      </ul>
     {% endif %}
 
     <main> 

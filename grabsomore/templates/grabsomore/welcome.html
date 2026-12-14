@@ -11,8 +11,12 @@
 
     <p>You are now logged in.</p>
 
-    {% if error %}
-        <p style="color: red;">{{ error }}</p>
+    {% if messages %}
+      <ul class="messages">
+        {% for message in messages %}
+          <li class="{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+      </ul>
     {% endif %}
 
     <!-- This form logs the user out -->

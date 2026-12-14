@@ -6,6 +6,7 @@ from django.views.decorators.http import require_POST
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from datetime import datetime
+from django.contrib import messages
 from .models import Article, Newsletter, Publisher
 from grabsomore.models import CustomUser
 from .utils import (
@@ -311,22 +312,17 @@ def subscribe_journalist(request, article_id):
             journalist = CustomUser.objects.get(id=author.id)
             user.journalist_subscriptions.add(journalist)
         except (Article.DoesNotExist, CustomUser.DoesNotExist):
-            return render(
-                request,
-                "newsletter/list_articles.html",
-                {"error": "Article or Journalist not found"}
-            )
-        return render(
-                    request,
-                    "newsletter/list_articles.html",
-                    {"notification": f"Subscribed to {journalist}."}
-                )
+            error = "Article or Journalist not found"
+            messages.error(request, error)
+            return redirect("newsletter:list_articles")
+
+        messages.success(request, f"Subscribed to {journalist}.")
+        return redirect("newsletter:list_articles")
+
     else:
-        return render(
-                request,
-                "newsletter/list_articles.html",
-                {"error": "Do not have permission to subscribe"}
-            )
+        error = "Do not have permission to subscribe"
+        messages.error(request, error)
+        return redirect("newsletter:list_articles")
 
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
@@ -341,22 +337,18 @@ def subscribe_publisher(request, article_id):
             publisher = Publisher.objects.get(id=article.publisher.id)
             user.publisher_subscriptions.add(publisher)
         except (Article.DoesNotExist, Publisher.DoesNotExist):
-            return render(
-                            request,
-                            "newsletter/list_articles.html",
-                            {"error": "Article or Publisher not found"}
-                        )
-        return render(
-                    request,
-                    "newsletter/list_articles.html",
-                    {"notification": f"Subscribed to {publisher}."}
-                )
+
+            error = "Article or Publisher not found"
+            messages.error(request, error)
+            return redirect("newsletter:list_articles")
+
+        messages.success(request, f"Subscribed to {publisher}.")
+        return redirect("newsletter:list_articles")
+
     else:
-        return render(
-                request,
-                "newsletter/list_articles.html",
-                {"error": "Do not have permission to subscribe"}
-            )
+        error = "Do not have permission to subscribe."
+        messages.error(request, error)
+        return redirect("newsletter:list_articles")
 
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
@@ -374,11 +366,9 @@ def create_article(request):
             publisher = get_publisher(pub_id)
 
             if not title or not content:
-                return render(
-                    request,
-                    "newsletter/create_article.html",
-                    {"error": "Title and Content are required."}
-                    )
+                error = "Title and Content are required."
+                messages.error(request, error)
+                return redirect("newsletter:create_article")
 
             Article.objects.create(
                 title=title,
@@ -400,11 +390,9 @@ def create_article(request):
         )
 
     else:
-        return render(
-            request,
-            "newsletter/list_articles.html",
-            {"error": "You do not have permission to create articles."}
-        )
+        error = "You do not have permission to create articles."
+        messages.error(request, error)
+        return redirect("newsletter:list_articles")
 
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
@@ -423,11 +411,8 @@ def delete_article(request, article_id):
                     )
             else:
                 error = "You do not have permission to delete this article."
-                return render(
-                    request,
-                    "newsletter/list_articles.html",
-                    {"error": error}
-                )
+                messages.error(request, error)
+                return redirect("newsletter:list_articles")
 
         except Article.DoesNotExist:
             return render(
@@ -436,11 +421,9 @@ def delete_article(request, article_id):
                 {"error": "The article does not exist."}
             )
     else:
-        return render(
-            request,
-            "newsletter/list_articles.html",
-            {"error": "You do not have permission to delete articles"}
-        )
+        error = "You do not have permission to delete this article."
+        messages.error(request, error)
+        return redirect("newsletter:list_articles")
 
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
@@ -456,11 +439,10 @@ def edit_article(request, article_id):
             article = Article.objects.get(id=article_id)
 
         except Article.DoesNotExist:
-            return render(
-                request,
-                "newsletter/list_articles.html",
-                {"error": "The article does not exist."}
-            )
+            error = "The article does not exist."
+            messages.error(request, error)
+            return redirect("newsletter:list_articles")
+
         if check_can_edit(user, article):
             if request.method == "POST":
                 new_title = request.POST.get("new_title")
@@ -469,11 +451,9 @@ def edit_article(request, article_id):
                 publisher = get_publisher(pub_id)
 
                 if not new_title or not new_content:
-                    return render(
-                        request,
-                        "newsletter/edit_article.html",
-                        {"error": "Title and Content are required."}
-                        )
+                    error = "Title and Content are required."
+                    messages.error(request, error)
+                    return redirect("newsletter:list_articles")
 
                 article.title = new_title
                 article.content = new_content
@@ -489,11 +469,8 @@ def edit_article(request, article_id):
                 return redirect(reverse("newsletter:list_articles"))
         else:
             error = "You do not have permission to edit this article."
-            return render(
-                request,
-                "newsletter/list_articles.html",
-                {"error": error}
-            )
+            messages.error(request, error)
+            return redirect("newsletter:list_articles")
 
         # Show form when page is first loaded (GET request)
 
@@ -507,11 +484,9 @@ def edit_article(request, article_id):
             }
         )
     else:
-        return render(
-            request,
-            "newsletter/list_articles.html",
-            {"error": "You do not have permission to edit articles."}
-        )
+        error = "You do not have permission to edit articles."
+        messages.error(request, error)
+        return redirect("newsletter:list_articles")
 
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
@@ -570,22 +545,18 @@ def display_article(request, article_id):
     try:
         article = Article.objects.get(id=article_id)
     except Article.DoesNotExist:
-        return render(
-            request,
-            "newsletter/list_articles.html",
-            {"error": "Article not found."}
-        )
+        error = "Article not found."
+        messages.error(request, error)
+        return redirect("newsletter:list_articles")
     if group_name == "Reader":
         if article.approved:
             return render(
                 request, "newsletter/article.html", {"article": article}
             )
         else:
-            return render(
-                request,
-                "newsletter/list_articles.html",
-                {"error": "Article not found."}
-            )
+            error = "Article not found."
+            messages.error(request, error)
+            return redirect("newsletter:list_articles")
     else:
         return render(
             request, "newsletter/article.html", {"article": article}
@@ -604,11 +575,9 @@ def create_newsletter(request):
             description = request.POST.get("description")
 
             if not title or not description:
-                return render(
-                    request,
-                    "newsletter/create_newsletter.html",
-                    {"error": "Title and Description are required."}
-                    )
+                error = "Title and Description are required."
+                messages.error(request, error)
+                return redirect("newsletter:create_newsletter")
 
             Newsletter.objects.create(
                 title=title,
@@ -626,11 +595,9 @@ def create_newsletter(request):
         )
 
     else:
-        return render(
-            request,
-            "newsletter/list_newsletters.html",
-            {"error": "You do not have permission to create newsletters."}
-        )
+        error = "You do not have permission to create newsletters."
+        messages.error(request, error)
+        return redirect("newsletter:create_newsletter")
 
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
@@ -649,23 +616,18 @@ def delete_newsletter(request, newsletter_id):
                     )
             else:
                 error = "You do not have permission to delete this newsletter."
-                return render(
-                    request,
-                    "newsletter/list_newsletters.html",
-                    {"error": error}
-                )
+                messages.error(request, error)
+                return redirect("newsletter:list_newsletters")
+
         except Newsletter.DoesNotExist:
-            return render(
-                request,
-                "newsletter/list_newsletters.html",
-                {"error": "The newsletter does not exist."}
-            )
+            error = "The newsletter does not exist."
+            messages.error(request, error)
+            return redirect("newsletter:list_newsletters")
+
     else:
-        return render(
-            request,
-            "newsletter/list_newsletters.html",
-            {"error": "You do not have permission to delete newsletters"}
-        )
+        error = "You do not have permission to delete newsletters"
+        messages.error(request, error)
+        return redirect("newsletter:list_newsletters")
 
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
@@ -679,11 +641,10 @@ def edit_newsletter(request, newsletter_id):
             articles = newsletter.articles.all()
 
         except Newsletter.DoesNotExist:
-            return render(
-                request,
-                "newsletter/list_newsletters.html",
-                {"error": "The newsletter does not exist."}
-            )
+            error = "The newsletter does not exist."
+            messages.error(request, error)
+            return redirect("newsletter:list_newsletters")
+
         if check_can_edit(user, newsletter):
             if request.method == "POST":
                 new_title = request.POST.get("new_title")
@@ -691,11 +652,9 @@ def edit_newsletter(request, newsletter_id):
                 article = request.POST.get("articles")
 
                 if not new_title or not new_description:
-                    return render(
-                        request,
-                        "newsletter/edit_newsletter.html",
-                        {"error": "Title and Description are required."}
-                        )
+                    error = "Title and Description are required."
+                    messages.error(request, error)
+                    return redirect("newsletter:list_newsletters")
 
                 newsletter.title = new_title
                 newsletter.description = new_description
@@ -706,11 +665,8 @@ def edit_newsletter(request, newsletter_id):
                 return redirect(reverse("newsletter:list_newsletters"))
         else:
             error = "You do not have permission to edit this newsletter."
-            return render(
-                request,
-                "newsletter/list_newsletters.html",
-                {"error": error}
-            )
+            messages.error(request, error)
+            return redirect("newsletter:list_newsletters")
 
         # Show form when page is first loaded (GET request)
         return render(
@@ -720,11 +676,9 @@ def edit_newsletter(request, newsletter_id):
                 "articles": articles}
         )
     else:
-        return render(
-            request,
-            "newsletter/list_newsletters.html",
-            {"error": "You do not have permission to edit newsletters."}
-        )
+        error = "You do not have permission to edit newsletters."
+        messages.error(request, error)
+        return redirect("newsletter:list_newsletters")
 
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
@@ -753,11 +707,9 @@ def list_newsletters(request):
                 "create_perm": create_perm}
         )
     else:
-        return render(
-            request,
-            "grabsomore/welcome.html",
-            {"error": "You do not have permission to view newsletters."},
-        )
+        error = "You do not have permission to view newsletters."
+        messages.error(request, error)
+        return redirect("grabsomore:welcome")
 
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
@@ -766,12 +718,11 @@ def display_newsletter(request, newsletter_id):
     try:
         newsletter = Newsletter.objects.get(id=newsletter_id)
         articles = newsletter.articles.all()
+
     except Newsletter.DoesNotExist:
-        return render(
-            request,
-            "newsletter/list_newsletters.html",
-            {"error": "Newsletter does not exist."}
-        )
+        error = "Newsletter does not exist."
+        messages.error(request, error)
+        return redirect("newsletter:list_newsletters")
 
     return render(
         request,
@@ -790,11 +741,9 @@ def add_article(request, newsletter_id):
             articles = list(newsletter.articles.all())
 
         except Newsletter.DoesNotExist:
-            return render(
-                request,
-                "newsletter/add_article.html",
-                {"error": "The newsletter does not exist."}
-            )
+            error = "The newsletter does not exist."
+            messages.error(request, error)
+            return redirect("newsletter:list_newsletters")
 
         if request.method == "POST":
             temp_articles = request.POST.getlist("articles")
@@ -827,11 +776,9 @@ def add_article(request, newsletter_id):
         )
 
     else:
-        return render(
-            request,
-            "newsletter/add_article.html",
-            {"error": "You do not have permission to edit newsletters."}
-        )
+        error = "You do not have permission to edit newsletters."
+        messages.error(request, error)
+        return redirect("newsletter:list_newsletters")
 
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
@@ -845,11 +792,9 @@ def create_publisher(request):
             name = request.POST.get("name")
 
             if not name:
-                return render(
-                    request,
-                    "newsletter/create_publisher.html",
-                    {"error": "Name is required."}
-                    )
+                error = "Name is required."
+                messages.error(request, error)
+                return redirect("newsletter:create_publisher")
             try:
                 with transaction.atomic():
                     Publisher.objects.get_or_create(
@@ -860,12 +805,9 @@ def create_publisher(request):
                     return redirect(reverse("newsletter:list_publishers"))
 
             except IntegrityError:
-                return render(
-                    request,
-                    "newsletter/create_publisher.html",
-                    {"error": "A publisher with that name already exists."}
-                )
-
+                error = "Publisher with this name already exists."
+                messages.error(request, error)
+                return redirect("newsletter:create_publisher")
         # Show form when page is first loaded (GET request)
         return render(
             request,
@@ -873,11 +815,9 @@ def create_publisher(request):
         )
 
     else:
-        return render(
-            request,
-            "newsletter/list_publishers.html",
-            {"error": "You do not have permission to create publishers."}
-        )
+        error = "You do not have permission to create publishers."
+        messages.error(request, error)
+        return redirect("newsletter:list_publishers")
 
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
@@ -891,21 +831,18 @@ def edit_publisher(request, publisher_id):
             users = CustomUser.objects.filter(publisher=publisher.pk)
 
         except Publisher.DoesNotExist:
-            return render(
-                request,
-                "newsletter/list_publishers.html",
-                {"error": "The publisher does not exist."}
-            )
+            error = "The publisher does not exist."
+            messages.error(request, error)
+            return redirect("newsletter:list_publishers")
+
         if request.method == "POST":
             new_name = request.POST.get("new_name")
             remove_publisher = request.POST.get("users")
 
             if not new_name:
-                return render(
-                    request,
-                    "newsletter/edit_publisher.html",
-                    {"error": "Name is required."}
-                    )
+                error = "Name is required."
+                messages.error(request, error)
+                return redirect("newsletter:list_publishers")
 
             if remove_publisher != "none":
                 user = CustomUser.objects.get(id=remove_publisher)
@@ -924,11 +861,9 @@ def edit_publisher(request, publisher_id):
             {"publisher": publisher, "users": users}
         )
     else:
-        return render(
-            request,
-            "newsletter/list_publishers.html",
-            {"error": "You do not have permission to edit publishers."}
-        )
+        error = "You do not have permission to edit publishers."
+        messages.error(request, error)
+        return redirect("newsletter:list_publishers")
 
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
@@ -952,11 +887,9 @@ def list_publishers(request):
                 "create_perm": create_perm}
         )
     else:
-        return render(
-            request,
-            "grabsomore/welcome.html",
-            {"error": "You do not have permission to view publishers."},
-        )
+        error = "You do not have permission to view publishers."
+        messages.error(request, error)
+        return redirect("grabsomore:welcome")
 
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
@@ -973,17 +906,14 @@ def delete_publisher(request, publisher_id):
                 reverse("newsletter:list_publishers")
                 )
         except Publisher.DoesNotExist:
-            return render(
-                request,
-                "newsletter/list_publishers.html",
-                {"error": "The publisher does not exist."}
-            )
+            error = "The publisher does not exist."
+            messages.error(request, error)
+            return redirect("newsletter:list_publishers")
+
     else:
-        return render(
-            request,
-            "newsletter/list_publishers.html",
-            {"error": "You do not have permission to delete publishers"}
-        )
+        error = "You do not have permission to delete publishers"
+        messages.error(request, error)
+        return redirect("newsletter:list_publishers")
 
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
@@ -1000,11 +930,9 @@ def add_users(request, publisher_id):
             )
 
         except Publisher.DoesNotExist:
-            return render(
-                request,
-                "newsletter/add_users.html",
-                {"error": "The publisher does not exist."}
-            )
+            error = "The publisher does not exist."
+            messages.error(request, error)
+            return redirect("newsletter:list_publishers")
 
         if request.method == "POST":
             temp_users = request.POST.getlist("users")
@@ -1034,8 +962,6 @@ def add_users(request, publisher_id):
             )
 
     else:
-        return render(
-            request,
-            "newsletter/add_users.html",
-            {"error": "You do not have permission to edit publishers."}
-        )
+        error = "You do not have permission to edit publishers."
+        messages.error(request, error)
+        return redirect("newsletter:list_publishers")

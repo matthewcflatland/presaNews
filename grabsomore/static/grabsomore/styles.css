@@ -124,35 +124,56 @@ main {
   text-align: center;
 }
 
-/* Alerts / Notifications */
-main > p[style*="color: red"],
-main > p[style*="color: green"],
-body > p[style*="color: red"],
-body > p[style*="color: green"] {
+/* Alerts / Django Messages Notifications */
+.messages {
+  list-style: none;
+  padding: 0;
+  margin: 0 auto 1.5rem auto;
+  max-width: 600px;
+}
+
+.messages li {
   padding: 1rem 1.25rem;
   border-radius: var(--radius-md);
   font-weight: 500;
-  margin: 0 auto 1.5rem auto;
-  max-width: 600px;
+  margin-bottom: 0.75rem;
   font-size: 0.95rem;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-sm);
 }
 
-main > p[style*="color: red"],
-body > p[style*="color: red"] {
-  background-color: var(--error-bg) !important;
-  color: var(--error-color) !important;
-  border: 1px solid #fecaca;
+.messages li:last-child {
+  margin-bottom: 0;
 }
 
-main > p[style*="color: green"],
-body > p[style*="color: green"] {
-  background-color: var(--success-bg) !important;
-  color: var(--success-color) !important;
-  border: 1px solid #bbf7d0;
+.messages li.error,
+.messages li.danger {
+  background-color: var(--error-bg);
+  color: var(--error-color);
+  border-color: #fecaca;
+}
+
+.messages li.success {
+  background-color: var(--success-bg);
+  color: var(--success-color);
+  border-color: #bbf7d0;
+}
+
+.messages li.warning {
+  background-color: #fefce8;
+  color: #854d0e;
+  border-color: #fef08a;
+}
+
+.messages li.info,
+.messages li.debug {
+  background-color: #eff6ff;
+  color: #1e40af;
+  border-color: #bfdbfe;
 }
 
 /* Article/Newsletter Containers */
@@ -183,7 +204,8 @@ body > p[style*="color: green"] {
 }
 
 /* Metadata underneath articles */
-main > p:has(+ p), main > p:last-of-type {
+main > p:has(+ p),
+main > p:last-of-type {
   font-size: 0.875rem;
   color: var(--text-muted);
   margin: 0.5rem 0;
