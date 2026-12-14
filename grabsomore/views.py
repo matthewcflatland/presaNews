@@ -25,7 +25,6 @@ from .utils import (
     create_editor,  # create editor group if missing
     create_journalist,  # create journalist group if missing
     create_reader,  # create reader group if missing
-    create_publisher  # create publisher if missing
     )
 import secrets  # For generating secure random tokens
 from hashlib import sha1  # To hash tokens securely
