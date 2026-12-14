@@ -35,6 +35,11 @@
             <button>📋 View my Subscriptions</button>
         </a>
         {% endif %}
+        {% if user_group == "Editor" %}
+        <a href="{% url 'newsletter:list_publishers' %}">
+            <button>➕ View Publishers</button>
+        </a>
+        {% endif %}
     </div>
 </body>
 </html>

@@ -11,7 +11,7 @@ from .utils import (
     get_publisher,
     check_can_edit,
     check_can_approve,
-    approve_article
+    approve_article,
     )
 from rest_framework.decorators import (
     api_view,
@@ -832,6 +832,7 @@ def add_article(request, newsletter_id):
             {"error": "You do not have permission to edit newsletters."}
         )
 
+
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def create_publisher(request):
     """Creates a new Publisher"""
@@ -841,20 +842,14 @@ def create_publisher(request):
 
         if request.method == "POST":
             name = request.POST.get("name")
-            description = request.POST.get("description")
 
-            if not name or not description:
+            if not name:
                 return render(
                     request,
                     "newsletter/create_publisher.html",
-                    {"error": "Name and Description are required."}
+                    {"error": "Name is required."}
                     )
-
-            Publisher.objects.create(
-                name=name,
-                description=description,
-                created_at=datetime.now()
-            )
+            Publisher.objects.get_or_create(name=name)[0]
 
             return redirect(reverse("newsletter:list_publishers"))
 
@@ -871,6 +866,7 @@ def create_publisher(request):
             {"error": "You do not have permission to create publishers."}
         )
 
+
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def edit_publisher(request, publisher_id):
     """Renders edit publisher page with publisher information"""
@@ -879,6 +875,7 @@ def edit_publisher(request, publisher_id):
     if user.has_perms(["newsletter.change_publisher"]):
         try:
             publisher = Publisher.objects.get(id=publisher_id)
+            users = CustomUser.objects.filter(publisher=publisher.pk)
 
         except Publisher.DoesNotExist:
             return render(
@@ -888,17 +885,15 @@ def edit_publisher(request, publisher_id):
             )
         if request.method == "POST":
             new_name = request.POST.get("new_name")
-            new_description = request.POST.get("new_description")
 
-            if not new_name or not new_description:
+            if not new_name:
                 return render(
                     request,
                     "newsletter/edit_publisher.html",
-                    {"error": "Name and Description are required."}
+                    {"error": "Name is required."}
                     )
 
             publisher.name = new_name
-            publisher.description = new_description
             publisher.save()
 
             return redirect(reverse("newsletter:list_publishers"))
@@ -907,11 +902,119 @@ def edit_publisher(request, publisher_id):
         return render(
             request,
             "newsletter/edit_publisher.html",
-            {"publisher": publisher}
+            {"publisher": publisher, "users": users}
         )
     else:
         return render(
             request,
             "newsletter/list_publishers.html",
+            {"error": "You do not have permission to edit publishers."}
+        )
+
+
+@login_required(login_url=reverse_lazy("grabsomore:login"))
+def list_publishers(request):
+    """Renders list of all publishers on the page"""
+    user = request.user
+
+    if user.has_perms(["newsletter.view_publisher"]):
+        publishers = Publisher.objects.all()
+        edit_perm = False
+        if user.has_perms(["newsletter.change_publisher"]):
+            edit_perm = True
+        if user.has_perms(["newsletter.add_publisher"]):
+            create_perm = True
+        else:
+            create_perm = False
+        return render(
+            request, "newsletter/list_publishers.html", {
+                "publishers": publishers,
+                "edit_perm": edit_perm,
+                "create_perm": create_perm}
+        )
+    else:
+        return render(
+            request,
+            "grabsomore/welcome.html",
+            {"error": "You do not have permission to view publishers."},
+        )
+
+
+@login_required(login_url=reverse_lazy("grabsomore:login"))
+@require_POST
+def delete_publisher(request, publisher_id):
+    """deletes requested publisher"""
+    user = request.user
+    # checks if user has permission to delete publishers
+    if user.has_perms(["newsletter.delete_publisher"]):
+        try:
+            publisher = Publisher.objects.get(id=publisher_id)
+            publisher.delete()
+            return HttpResponseRedirect(
+                reverse("newsletter:list_publishers")
+                )
+        except Publisher.DoesNotExist:
+            return render(
+                request,
+                "newsletter/list_publishers.html",
+                {"error": "The publisher does not exist."}
+            )
+    else:
+        return render(
+            request,
+            "newsletter/list_publishers.html",
+            {"error": "You do not have permission to delete publishers"}
+        )
+
+
+@login_required(login_url=reverse_lazy("grabsomore:login"))
+def add_users(request, publisher_id):
+    """Renders add users page with selectable users"""
+    user = request.user
+    if user.has_perms(["newsletter.change_publisher"]):
+        try:
+            publisher = Publisher.objects.get(id=publisher_id)
+            users = CustomUser.objects.exclude(
+                Q(publisher=publisher) | Q(role="Reader") | Q(role=None)
+            )
+
+        except Publisher.DoesNotExist:
+            return render(
+                request,
+                "newsletter/add_users.html",
+                {"error": "The publisher does not exist."}
+            )
+
+        if request.method == "POST":
+            temp_users = request.POST.getlist("users")
+            new_users = []
+            for user_id in temp_users:
+                temp_user = CustomUser.objects.get(id=user_id)
+                new_users.append(temp_user)
+
+            for user in new_users:
+                if user in users:
+                    pass
+                else:
+                    user.publisher = publisher
+                    user.save()
+
+            return redirect(reverse("newsletter:list_publishers"))
+
+        # Show form when page is first loaded (GET request)
+        if users is None:
+            pass
+        else:
+            return render(
+                request,
+                "newsletter/add_users.html",
+                {"publisher": publisher,
+                 "all_users": users}
+            )
+
+    else:
+        return render(
+            request,
+            "newsletter/add_users.html",
             {"error": "You do not have permission to edit publishers."}
         )

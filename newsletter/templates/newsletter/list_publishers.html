@@ -1,0 +1,46 @@
+<!-- newsletter/templates/newsletter/list_publishers.html --> 
+{% extends 'base.html' %} 
+{% block title %} 
+  Publisher List
+{% endblock %}
+ 
+{% block header %}
+<h1>List of Publishers</h1>  
+{% endblock header %}
+
+{% block content %}
+
+    {% if publishers %}
+        <table border="1" cellpadding="10" cellspacing="0">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    {% if edit_perm %}
+                        <th>Edit</th>
+                        <th>Add Users</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            {% for publisher in publishers %}
+                <tbody>
+                    <tr>
+                        <td>{{ publisher.name }}</td>
+                        {% if edit_perm %}
+                            <td><a href="{% url 'newsletter:edit_publisher' publisher.id %}">Edit</a></td>
+                            <td><a href="{% url 'newsletter:add_users' publisher.id %}">Add Users</a></td>
+                        {% endif %}                
+                    </tr>
+                </tbody>
+            {% endfor %}
+        </table>
+    {% else %}
+        <p>No Publishers available.</p>
+    {% endif %}
+    {% if create_perm %}
+    <div class="menu">
+        <a href="{% url 'newsletter:create_publisher' %}">
+            <button>📋 create new publisher</button>
+        </a>
+    </div>
+    {% endif %}
+{% endblock %} 

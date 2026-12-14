@@ -80,4 +80,19 @@ urlpatterns = [
         views.edit_publisher,
         name="edit_publisher"
     ),
+    path(
+        "publishers/",
+        views.list_publishers,
+        name="list_publishers"
+    ),
+    path(
+        "delete_publisher/<int:publisher_id>/",
+        views.delete_publisher,
+        name="delete_publisher"
+    ),
+    path(
+        "add_users/<int:publisher_id>/",
+        views.add_users,
+        name="add_users"
+    ),
 ]
