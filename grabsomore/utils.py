@@ -1,19 +1,7 @@
-from newsletter.models import Publisher
 from django.contrib.auth.models import (
     Group,
     Permission,
 )  # Django's built-in user, group, and permission models
-
-
-def create_publisher(new_publisher):
-
-    if new_publisher == "" or new_publisher == "Optional":
-        publisher = None
-
-    else:
-        publisher = Publisher.objects.get_or_create(name=new_publisher)[0]
-
-    return publisher
 
 
 def create_reader():

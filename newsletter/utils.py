@@ -113,3 +113,14 @@ def approve_article(request, article):
         return (
             "Error: Request timed out. Please try again later."
         )
+
+
+def create_publisher(new_publisher):
+
+    if new_publisher == "" or new_publisher == "Optional":
+        publisher = None
+
+    else:
+        publisher = Publisher.objects.get_or_create(name=new_publisher)[0]
+
+    return publisher

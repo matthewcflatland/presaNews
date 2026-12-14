@@ -130,15 +130,11 @@ def register_user(request):
             password = request.POST.get("password")
             confirm_password = request.POST.get("confirm_password")
             email = request.POST.get("email")
-            temp_pub = request.POST.get("publisher")
             if password == confirm_password:
                 # Use a transaction to ensure all-or-nothing for user creation
                 try:
                     with transaction.atomic():
                         # Create a new user in the database
-                        publisher = create_publisher(
-                            temp_pub
-                        ) if account_type != "Reader" else None
                         user = CustomUser.objects.create_user(
                             username=username,
                             password=password,
@@ -150,19 +146,16 @@ def register_user(request):
                         if account_type == "Reader":
                             reader_group = create_reader()
                             user.groups.add(reader_group)
-                            user.publisher = None
 
                         elif account_type == "Editor":
                             editor_group = create_editor()
                             user.groups.add(editor_group)
-                            user.publisher = publisher
                             user.journalist_subscriptions.set([])
                             user.publisher_subscriptions.set([])
 
                         elif account_type == "Journalist":
                             journalist_group = create_journalist()
                             user.groups.add(journalist_group)
-                            user.publisher = publisher
                             user.journalist_subscriptions.set([])
                             user.publisher_subscriptions.set([])
                         else:
