@@ -11,7 +11,6 @@ class CustomUserAdmin(UserAdmin):
     model = CustomUser
     list_display = [
         "username",
-        "publisher",
         "role",
         "email",
         "is_active",

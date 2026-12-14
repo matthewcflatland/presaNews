@@ -836,9 +836,9 @@ def add_article(request, newsletter_id):
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def create_publisher(request):
     """Creates a new Publisher"""
-    user = request.user
+    current_user = request.user
     # checks if user has permission to create publishers
-    if user.has_perms(["newsletter.add_publisher"]):
+    if current_user.has_perms(["newsletter.add_publisher"]):
 
         if request.method == "POST":
             name = request.POST.get("name")
@@ -870,9 +870,9 @@ def create_publisher(request):
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def edit_publisher(request, publisher_id):
     """Renders edit publisher page with publisher information"""
-    user = request.user
+    current_user = request.user
     # checks if user has permission to edit publishers
-    if user.has_perms(["newsletter.change_publisher"]):
+    if current_user.has_perms(["newsletter.change_publisher"]):
         try:
             publisher = Publisher.objects.get(id=publisher_id)
             users = CustomUser.objects.filter(publisher=publisher.pk)
@@ -885,6 +885,7 @@ def edit_publisher(request, publisher_id):
             )
         if request.method == "POST":
             new_name = request.POST.get("new_name")
+            remove_publisher = request.POST.get("user")
 
             if not new_name:
                 return render(
@@ -892,6 +893,11 @@ def edit_publisher(request, publisher_id):
                     "newsletter/edit_publisher.html",
                     {"error": "Name is required."}
                     )
+
+            if remove_publisher != "none":
+                user = CustomUser.objects.get(id=remove_publisher.pk)
+                user.publisher.remove(publisher)
+                user.save()
 
             publisher.name = new_name
             publisher.save()
@@ -915,14 +921,14 @@ def edit_publisher(request, publisher_id):
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def list_publishers(request):
     """Renders list of all publishers on the page"""
-    user = request.user
+    current_user = request.user
 
-    if user.has_perms(["newsletter.view_publisher"]):
+    if current_user.has_perms(["newsletter.view_publisher"]):
         publishers = Publisher.objects.all()
         edit_perm = False
-        if user.has_perms(["newsletter.change_publisher"]):
+        if current_user.has_perms(["newsletter.change_publisher"]):
             edit_perm = True
-        if user.has_perms(["newsletter.add_publisher"]):
+        if current_user.has_perms(["newsletter.add_publisher"]):
             create_perm = True
         else:
             create_perm = False
@@ -944,9 +950,9 @@ def list_publishers(request):
 @require_POST
 def delete_publisher(request, publisher_id):
     """deletes requested publisher"""
-    user = request.user
+    current_user = request.user
     # checks if user has permission to delete publishers
-    if user.has_perms(["newsletter.delete_publisher"]):
+    if current_user.has_perms(["newsletter.delete_publisher"]):
         try:
             publisher = Publisher.objects.get(id=publisher_id)
             publisher.delete()
@@ -970,8 +976,8 @@ def delete_publisher(request, publisher_id):
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def add_users(request, publisher_id):
     """Renders add users page with selectable users"""
-    user = request.user
-    if user.has_perms(["newsletter.change_publisher"]):
+    current_user = request.user
+    if current_user.has_perms(["newsletter.change_publisher"]):
         try:
             publisher = Publisher.objects.get(id=publisher_id)
             users = CustomUser.objects.exclude(
@@ -993,10 +999,10 @@ def add_users(request, publisher_id):
                 new_users.append(temp_user)
 
             for user in new_users:
-                if user in users:
+                if publisher in user.publisher.all():
                     pass
                 else:
-                    user.publisher = publisher
+                    user.publisher.add(publisher)
                     user.save()
 
             return redirect(reverse("newsletter:list_publishers"))
