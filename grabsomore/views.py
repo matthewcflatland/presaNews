@@ -1,7 +1,9 @@
 import os
 
-from django.db import (transaction, IntegrityError
-)  # To handle database transactions (like creating users)
+from django.db import (
+    transaction,
+    IntegrityError
+    )  # To handle database transactions (like creating users)
 from django.shortcuts import (
     render,
     redirect,
@@ -213,8 +215,12 @@ def logout_user(request):
 def welcome(request):
     """renders the welcome page for logged-in users, showing their
     username and group."""
-    user = request.user  # Get the currently logged-in user
-    user_group = user.groups.first()  # Get the first group the user belongs to (if any)
+
+    # Get the currently logged-in user
+    user = request.user
+
+    # Get the first group the user belongs to (if any)
+    user_group = user.groups.first()
     group_name = user_group.name if user_group else None
     return render(
         request,

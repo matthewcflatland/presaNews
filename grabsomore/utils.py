@@ -11,10 +11,7 @@ def create_publisher(new_publisher):
         publisher = None
 
     else:
-        try:
-            publisher = Publisher.objects.get(name=new_publisher)
-        except Publisher.DoesNotExist:
-            publisher = Publisher.objects.create(name=new_publisher)
+        publisher = Publisher.objects.get_or_create(name=new_publisher)[0]
 
     return publisher
 
