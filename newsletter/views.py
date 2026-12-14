@@ -996,7 +996,7 @@ def add_users(request, publisher_id):
             users = CustomUser.objects.exclude(
                 Q(publisher=publisher) |
                 Q(role="Reader") |
-                Q(role=None) |
+                Q(role=None)
             )
 
         except Publisher.DoesNotExist:
