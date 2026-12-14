@@ -10,7 +10,6 @@ from grabsomore.utils import (
     create_journalist,
     create_editor
     )
-from .utils import approve_article
 from .models import Article, Newsletter, Publisher
 from datetime import datetime
 
@@ -27,13 +26,13 @@ class ArticleListAPITestCase(APITestCase):
             username='journalist',
             email='journalist@test.com',
             password='password',
-            publisher=self.testpublisher
+            role='Journalist',
         )
         self.reader = self.User.objects.create_user(
             username='reader',
             email='reader@test.com',
             password='password',
-            publisher=None
+            role='Reader',
         )
         self.journalist.groups.add(create_journalist())
         self.token_j = Token.objects.create(user=self.journalist)
@@ -45,7 +44,7 @@ class ArticleListAPITestCase(APITestCase):
             content="test article",
             author=self.journalist,
             created_at=datetime.now(),
-            publisher=self.journalist.publisher,
+            publisher=self.testpublisher,
             approved=True
         )
         self.article2 = Article.objects.create(
@@ -53,7 +52,7 @@ class ArticleListAPITestCase(APITestCase):
             content="test article",
             author=self.journalist,
             created_at=datetime.now(),
-            publisher=self.journalist.publisher,
+            publisher=self.testpublisher,
             approved=False
         )
         self.article3 = Article.objects.create(
@@ -61,7 +60,7 @@ class ArticleListAPITestCase(APITestCase):
             content="test article",
             author=self.journalist,
             created_at=datetime.now(),
-            publisher=self.journalist.publisher,
+            publisher=self.testpublisher,
             approved=True
         )
         self.url = reverse('api_articles')
@@ -80,7 +79,7 @@ class ArticleListAPITestCase(APITestCase):
                 "content": "test",
                 "author": self.journalist.id,
                 "created_at": datetime.now(),
-                "publisher": self.journalist.publisher.id,
+                "publisher": self.testpublisher.id,
                 "approved": False}
 
         # trying to create article as reader
@@ -106,21 +105,18 @@ class SingleArticleAPITestCase(APITestCase):
             email='journalist@test.com',
             password='password',
             role='Journalist',
-            publisher=self.testpublisher
         )
         self.reader = self.User.objects.create_user(
             username='reader',
             email='reader@test.com',
             password='password',
             role='Reader',
-            publisher=None
         )
         self.editor = self.User.objects.create_user(
             username='editor',
             email='editor@test.com',
             password='password',
             role='Editor',
-            publisher=self.testpublisher
         )
         self.journalist.groups.add(create_journalist())
         self.token_j = Token.objects.create(user=self.journalist)
@@ -138,7 +134,7 @@ class SingleArticleAPITestCase(APITestCase):
             content="test article",
             author=self.journalist,
             created_at=datetime.now(),
-            publisher=self.journalist.publisher,
+            publisher=self.testpublisher,
             approved=False
         )
 
@@ -157,7 +153,7 @@ class SingleArticleAPITestCase(APITestCase):
                 "content": "test",
                 "author": self.journalist.id,
                 "created_at": datetime.now(),
-                "publisher": self.journalist.publisher.id,
+                "publisher": self.testpublisher.id,
                 "approved": False}
 
         # sending edit request as reader
@@ -172,7 +168,7 @@ class SingleArticleAPITestCase(APITestCase):
                 "content": "test",
                 "author": self.journalist.id,
                 "created_at": datetime.now(),
-                "publisher": self.journalist.publisher.id,
+                "publisher": self.testpublisher.id,
                 "approved": False}
 
         # sending edit request as journalist
@@ -187,7 +183,7 @@ class SingleArticleAPITestCase(APITestCase):
                 "content": "test",
                 "author": self.journalist.id,
                 "created_at": datetime.now(),
-                "publisher": self.journalist.publisher.id,
+                "publisher": self.testpublisher.id,
                 "approved": True}
 
         response = self.client.put(self.url, data, format='json')
@@ -195,13 +191,14 @@ class SingleArticleAPITestCase(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(updated_response.data['approved'], False)
 
-    def test_api_edit_article_editor(self):
+    @patch('newsletter.utils.requests.post')
+    def test_api_edit_article_editor(self, mock_fetch):
         """testing API endpoint editor role editing an article"""
         data = {"title": "test Article updated!2",
                 "content": "test",
                 "author": self.journalist.id,
                 "created_at": datetime.now(),
-                "publisher": self.journalist.publisher.id,
+                "publisher": self.testpublisher.id,
                 "approved": False}
         # sending edit request as editor
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.token_e}")
@@ -219,7 +216,7 @@ class SingleArticleAPITestCase(APITestCase):
                 "content": "test",
                 "author": self.journalist.id,
                 "created_at": datetime.now(),
-                "publisher": self.journalist.publisher.id,
+                "publisher": self.testpublisher.id,
                 "approved": True}
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.token_e}")
         response = self.client.put(self.url, data, format='json')
@@ -270,32 +267,32 @@ class APISubscribeTestCase(APITestCase):
             username='reader',
             email='reader@test.com',
             password='password',
-            publisher=None
+            role='Reader',
         )
 
         self.journalist = self.User.objects.create_user(
             username='journalist',
             email='journalist@test.com',
             password='password',
-            publisher=self.testpublisher
+            role='Journalist',
         )
         self.journalist2 = self.User.objects.create_user(
             username='journalist2',
             email='journalist2@test.com',
             password='password',
-            publisher=self.testpublisher2
+            role='Journalist',
         )
         self.journalist3 = self.User.objects.create_user(
             username='journalist3',
             email='journalist3@test.com',
             password='password',
-            publisher=self.testpublisher
+            role='Journalist',
         )
         self.journalist4 = self.User.objects.create_user(
             username='journalist4',
             email='journalist4@test.com',
             password='password',
-            publisher=self.testpublisher2
+            role='Journalist',
         )
         self.reader.groups.add(create_reader())
         self.token_r = Token.objects.create(user=self.reader)
@@ -307,7 +304,7 @@ class APISubscribeTestCase(APITestCase):
             content="test article",
             author=self.journalist,
             created_at=datetime.now(),
-            publisher=self.journalist.publisher,
+            publisher=self.testpublisher,
             approved=True
         )
         self.article2 = Article.objects.create(
@@ -315,7 +312,7 @@ class APISubscribeTestCase(APITestCase):
             content="test article",
             author=self.journalist2,
             created_at=datetime.now(),
-            publisher=self.journalist2.publisher,
+            publisher=self.testpublisher2,
             approved=True
         )
         self.article3 = Article.objects.create(
@@ -323,7 +320,7 @@ class APISubscribeTestCase(APITestCase):
             content="test article",
             author=self.journalist3,
             created_at=datetime.now(),
-            publisher=self.journalist3.publisher,
+            publisher=self.testpublisher,
             approved=True
         )
         self.article4 = Article.objects.create(
@@ -331,7 +328,7 @@ class APISubscribeTestCase(APITestCase):
             content="test article",
             author=self.journalist4,
             created_at=datetime.now(),
-            publisher=self.journalist4.publisher,
+            publisher=self.testpublisher2,
             approved=True
         )
 
@@ -392,21 +389,18 @@ class NewsletterTestCase(TestCase):
             email='journalist@test.com',
             password='password',
             role='Journalist',
-            publisher=self.testpublisher
         )
         self.reader = self.User.objects.create_user(
             username='reader',
             email='reader@test.com',
             password='password',
             role='Reader',
-            publisher=None
         )
         self.editor = self.User.objects.create_user(
             username='editor',
             email='editor@test.com',
             password='password',
             role='Editor',
-            publisher=self.testpublisher
         )
         self.journalist.groups.add(create_journalist())
 

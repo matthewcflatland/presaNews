@@ -885,7 +885,7 @@ def edit_publisher(request, publisher_id):
             )
         if request.method == "POST":
             new_name = request.POST.get("new_name")
-            remove_publisher = request.POST.get("user")
+            remove_publisher = request.POST.get("users")
 
             if not new_name:
                 return render(
@@ -895,7 +895,7 @@ def edit_publisher(request, publisher_id):
                     )
 
             if remove_publisher != "none":
-                user = CustomUser.objects.get(id=remove_publisher.pk)
+                user = CustomUser.objects.get(id=remove_publisher)
                 user.publisher.remove(publisher)
                 user.save()
 
