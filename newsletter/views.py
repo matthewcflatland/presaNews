@@ -558,9 +558,14 @@ def display_article(request, article_id):
             messages.error(request, error)
             return redirect("newsletter:list_articles")
     else:
-        return render(
-            request, "newsletter/article.html", {"article": article}
-        )
+        if check_can_edit(user, article):
+            return render(
+                request, "newsletter/article.html", {"article": article}
+            )
+        else:
+            error = "Article not found."
+            messages.error(request, error)
+            return redirect("newsletter:list_articles")
 
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
@@ -715,6 +720,8 @@ def list_newsletters(request):
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def display_newsletter(request, newsletter_id):
     """Renders a requested newsletter page with newsletter information"""
+    user = request.user
+
     try:
         newsletter = Newsletter.objects.get(id=newsletter_id)
         articles = newsletter.articles.all()
@@ -724,11 +731,16 @@ def display_newsletter(request, newsletter_id):
         messages.error(request, error)
         return redirect("newsletter:list_newsletters")
 
-    return render(
-        request,
-        "newsletter/newsletter.html",
-        {"newsletter": newsletter, "articles": articles}
-    )
+    if check_can_edit(user, newsletter):
+        return render(
+            request,
+            "newsletter/newsletter.html",
+            {"newsletter": newsletter, "articles": articles}
+        )
+    else:
+        error = "Newsletter not found."
+        messages.error(request, error)
+        return redirect("newsletter:list_newsletters")
 
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
