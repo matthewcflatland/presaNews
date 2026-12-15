@@ -281,7 +281,9 @@ def view_subscriptions(request):
     articles = []
 
     articles = (
-            Article.objects.select_related("author", "publisher")
+            Article.objects.select_related(
+                "author", "publisher"
+            )
             .filter(
                 Q(author__in=journalists) | Q(publisher__in=publishers),
                 approved=True,
@@ -304,9 +306,10 @@ def subscribe_journalist(request, article_id):
     group_name = user_group.name if user_group else None
     if group_name == "Reader":
         try:
-            article = Article.objects.get(id=article_id)
-            author = article.author
-            journalist = CustomUser.objects.get(id=author.id)
+            article = Article.objects.select_related(
+                'author'
+                ).get(id=article_id)
+            journalist = CustomUser.objects.get(id=article.author.id)
             user.journalist_subscriptions.add(journalist)
         except (Article.DoesNotExist, CustomUser.DoesNotExist):
             error = "Article or Journalist not found"
@@ -330,7 +333,9 @@ def subscribe_publisher(request, article_id):
     group_name = user_group.name if user_group else None
     if group_name == "Reader":
         try:
-            article = Article.objects.get(id=article_id)
+            article = Article.objects.select_related(
+                'publisher'
+                ).get(id=article_id)
             publisher = Publisher.objects.get(id=article.publisher.id)
             if publisher:
                 user.publisher_subscriptions.add(publisher)
@@ -439,7 +444,9 @@ def edit_article(request, article_id):
     # checks if user has permission to edit articles
     if user.has_perms(["newsletter.change_article"]):
         try:
-            article = Article.objects.get(id=article_id)
+            article = Article.objects.select_related(
+                'author', 'publisher'
+                ).get(id=article_id)
 
         except Article.DoesNotExist:
             error = "The article does not exist."
@@ -509,13 +516,19 @@ def list_articles(request):
 
             # checks if user is a Journalist
             if group_name == "Journalist":
-                articles = Article.objects.filter(author=user)
+                articles = Article.objects.select_related(
+                    "author", "publisher"
+                    ).filter(author=user)
 
             else:
-                articles = Article.objects.all()
+                articles = Article.objects.select_related(
+                    "author", "publisher"
+                    ).all()
 
         else:
-            articles = Article.objects.filter(approved=True)
+            articles = articles = Article.objects.select_related(
+                "author", "publisher"
+                ).filter(approved=True)
 
         # checks if user can create articles
         if user.has_perms(["newsletter.add_article"]):
@@ -546,7 +559,10 @@ def display_article(request, article_id):
     group_name = user_group.name if user_group else None
 
     try:
-        article = Article.objects.get(id=article_id)
+        article = Article.objects.select_related(
+            'author', 'publisher'
+            ).get(id=article_id)
+
     except Article.DoesNotExist:
         error = "Article not found."
         messages.error(request, error)
@@ -645,7 +661,11 @@ def edit_newsletter(request, newsletter_id):
     # checks if user has permission to edit newsletters
     if user.has_perms(["newsletter.change_newsletter"]):
         try:
-            newsletter = Newsletter.objects.get(id=newsletter_id)
+            newsletter = Newsletter.objects.select_related(
+                "author"
+                ).prefetch_related(
+                    "articles"
+                    ).get(id=newsletter_id)
             articles = newsletter.articles.filter(approved=True)
 
         except Newsletter.DoesNotExist:
@@ -697,10 +717,12 @@ def list_newsletters(request):
     if user.has_perms(["newsletter.view_newsletter"]):
         # checks if user is a Journalist
         if user.role == "Journalist":
-            newsletters = Newsletter.objects.filter(author=user)
+            newsletters = Newsletter.objects.select_related(
+                "author").filter(author=user)
 
         else:
-            newsletters = Newsletter.objects.all()
+            newsletters = Newsletter.objects.select_related(
+                "author").all()
         edit_perm = False
         if user.has_perms(["newsletter.change_newsletter"]):
             edit_perm = True
@@ -726,7 +748,11 @@ def display_newsletter(request, newsletter_id):
     user = request.user
 
     try:
-        newsletter = Newsletter.objects.get(id=newsletter_id)
+        newsletter = Newsletter.objects.select_related(
+            "author"
+            ).prefetch_related(
+                "articles"
+                ).get(id=newsletter_id)
         articles = newsletter.articles.filter(approved=True)
 
     except Newsletter.DoesNotExist:
@@ -735,6 +761,12 @@ def display_newsletter(request, newsletter_id):
         return redirect("newsletter:list_newsletters")
 
     if check_can_edit(user, newsletter):
+        return render(
+            request,
+            "newsletter/newsletter.html",
+            {"newsletter": newsletter, "articles": articles}
+        )
+    elif user.role == "Reader":
         return render(
             request,
             "newsletter/newsletter.html",
