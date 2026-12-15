@@ -335,7 +335,13 @@ def subscribe_publisher(request, article_id):
         try:
             article = Article.objects.get(id=article_id)
             publisher = Publisher.objects.get(id=article.publisher.id)
-            user.publisher_subscriptions.add(publisher)
+            if publisher:
+                user.publisher_subscriptions.add(publisher)
+            else:
+                error = "Publisher does not exist"
+                messages.error(request, error)
+                return redirect("newsletter:list_articles")
+
         except (Article.DoesNotExist, Publisher.DoesNotExist):
 
             error = "Article or Publisher not found"
@@ -643,7 +649,7 @@ def edit_newsletter(request, newsletter_id):
     if user.has_perms(["newsletter.change_newsletter"]):
         try:
             newsletter = Newsletter.objects.get(id=newsletter_id)
-            articles = newsletter.articles.all()
+            articles = newsletter.articles.filter(approved=True)
 
         except Newsletter.DoesNotExist:
             error = "The newsletter does not exist."
@@ -678,7 +684,7 @@ def edit_newsletter(request, newsletter_id):
             request,
             "newsletter/edit_newsletter.html",
             {"newsletter": newsletter,
-                "articles": articles}
+             "articles": articles}
         )
     else:
         error = "You do not have permission to edit newsletters."
@@ -724,7 +730,7 @@ def display_newsletter(request, newsletter_id):
 
     try:
         newsletter = Newsletter.objects.get(id=newsletter_id)
-        articles = newsletter.articles.all()
+        articles = newsletter.articles.filter(approved=True)
 
     except Newsletter.DoesNotExist:
         error = "Newsletter does not exist."
@@ -750,7 +756,7 @@ def add_article(request, newsletter_id):
     if user.has_perms(["newsletter.change_newsletter"]):
         try:
             newsletter = Newsletter.objects.get(id=newsletter_id)
-            articles = list(newsletter.articles.all())
+            articles = list(newsletter.articles.filter(approved=True))
 
         except Newsletter.DoesNotExist:
             error = "The newsletter does not exist."
