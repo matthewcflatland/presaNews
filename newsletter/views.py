@@ -753,7 +753,6 @@ def display_newsletter(request, newsletter_id):
             ).prefetch_related(
                 "articles"
                 ).get(id=newsletter_id)
-        articles = newsletter.articles.filter(approved=True)
 
     except Newsletter.DoesNotExist:
         error = "Newsletter does not exist."
@@ -761,12 +760,14 @@ def display_newsletter(request, newsletter_id):
         return redirect("newsletter:list_newsletters")
 
     if check_can_edit(user, newsletter):
+        articles = newsletter.articles.all()
         return render(
             request,
             "newsletter/newsletter.html",
             {"newsletter": newsletter, "articles": articles}
         )
     elif user.role == "Reader":
+        articles = newsletter.articles.filter(approved=True)
         return render(
             request,
             "newsletter/newsletter.html",
@@ -785,7 +786,7 @@ def add_article(request, newsletter_id):
     if user.has_perms(["newsletter.change_newsletter"]):
         try:
             newsletter = Newsletter.objects.get(id=newsletter_id)
-            articles = list(newsletter.articles.filter(approved=True))
+            articles = list(newsletter.articles.all())
 
         except Newsletter.DoesNotExist:
             error = "The newsletter does not exist."
@@ -793,17 +794,9 @@ def add_article(request, newsletter_id):
             return redirect("newsletter:list_newsletters")
 
         if request.method == "POST":
-            temp_articles = request.POST.getlist("articles")
-            new_articles = []
-            for article_id in temp_articles:
-                temp_article = Article.objects.get(id=article_id)
-                new_articles.append(temp_article)
-
-            for article in new_articles:
-                if article in articles:
-                    pass
-                else:
-                    newsletter.articles.add(article)
+            article_ids = request.POST.getlist("articles")
+            new_articles = Article.objects.filter(id__in=article_ids)
+            newsletter.articles.add(*new_articles)
 
             return redirect(reverse("newsletter:list_newsletters"))
 
