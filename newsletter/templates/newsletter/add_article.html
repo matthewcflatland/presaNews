@@ -20,6 +20,7 @@
                     <th>Author</th>
                     <th>Publisher</th>
                     <th>Date Created</th>
+                    <th>Approved</th>
                     <th>Add</th>
                 </tr>
             </thead>
@@ -30,6 +31,11 @@
                         <td>{{ article.author }}</td>
                         <td>{{ article.publisher }}</td>
                         <td>{{ article.created_at }}</td>
+                        {% if article.approved %}
+                        <td>Yes</td>
+                        {% else %}
+                        <td>No</td>
+                        {% endif %}
                         <td><input type="checkbox" id="articles" name="articles" value="{{ article.id }}"></td>
                     </tr>
                 </tbody>
