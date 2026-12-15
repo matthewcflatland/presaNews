@@ -621,7 +621,7 @@ def create_newsletter(request):
     else:
         error = "You do not have permission to create newsletters."
         messages.error(request, error)
-        return redirect("newsletter:create_newsletter")
+        return redirect("newsletter:list_newsletters")
 
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
@@ -649,7 +649,7 @@ def delete_newsletter(request, newsletter_id):
             return redirect("newsletter:list_newsletters")
 
     else:
-        error = "You do not have permission to delete newsletters"
+        error = "You do not have permission to delete newsletters."
         messages.error(request, error)
         return redirect("newsletter:list_newsletters")
 

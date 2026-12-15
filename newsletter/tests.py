@@ -2,6 +2,7 @@ from unittest.mock import patch
 from django.test import TestCase, Client
 from django.urls import reverse
 from django.contrib.auth import get_user_model
+from django.contrib import messages
 from rest_framework.test import APITestCase
 from rest_framework import status
 from rest_framework.authtoken.models import Token
@@ -17,10 +18,6 @@ from datetime import datetime
 # Create your tests here.
 class ArticleListAPITestCase(APITestCase):
     def setUp(self):
-        self.testpublisher = Publisher.objects.create(
-            name="testpublisher"
-        )
-
         self.User = get_user_model()
         self.journalist = self.User.objects.create_user(
             username='journalist',
@@ -36,8 +33,14 @@ class ArticleListAPITestCase(APITestCase):
         )
         self.journalist.groups.add(create_journalist())
         self.token_j = Token.objects.create(user=self.journalist)
+        self.reader.groups.add(create_reader())
         self.token_r = Token.objects.create(user=self.reader)
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.token_r}")
+
+        self.testpublisher = Publisher.objects.create(
+            name="testpublisher",
+            creator=self.journalist
+        )
 
         self.article1 = Article.objects.create(
             title="test Article 1",
@@ -78,7 +81,7 @@ class ArticleListAPITestCase(APITestCase):
         data = {"title": "test Article 4",
                 "content": "test",
                 "author": self.journalist.id,
-                "created_at": datetime.now(),
+                "created_at": self.article1.created_at,
                 "publisher": self.testpublisher.id,
                 "approved": False}
 
@@ -95,10 +98,6 @@ class ArticleListAPITestCase(APITestCase):
 
 class SingleArticleAPITestCase(APITestCase):
     def setUp(self):
-        self.testpublisher = Publisher.objects.create(
-            name="testpublisher"
-        )
-
         self.User = get_user_model()
         self.journalist = self.User.objects.create_user(
             username='journalist',
@@ -129,6 +128,11 @@ class SingleArticleAPITestCase(APITestCase):
 
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.token_r}")
 
+        self.testpublisher = Publisher.objects.create(
+            name="testpublisher",
+            creator=self.editor
+        )
+
         self.article1 = Article.objects.create(
             title="test Article 1",
             content="test article",
@@ -152,7 +156,7 @@ class SingleArticleAPITestCase(APITestCase):
         data = {"title": "test Article updated!",
                 "content": "test",
                 "author": self.journalist.id,
-                "created_at": datetime.now(),
+                "created_at": self.article1.created_at,
                 "publisher": self.testpublisher.id,
                 "approved": False}
 
@@ -167,7 +171,7 @@ class SingleArticleAPITestCase(APITestCase):
         data = {"title": "test Article updated!",
                 "content": "test",
                 "author": self.journalist.id,
-                "created_at": datetime.now(),
+                "created_at": self.article1.created_at,
                 "publisher": self.testpublisher.id,
                 "approved": False}
 
@@ -182,7 +186,7 @@ class SingleArticleAPITestCase(APITestCase):
         data = {"title": "test Article updated!",
                 "content": "test",
                 "author": self.journalist.id,
-                "created_at": datetime.now(),
+                "created_at": self.article1.created_at,
                 "publisher": self.testpublisher.id,
                 "approved": True}
 
@@ -197,7 +201,7 @@ class SingleArticleAPITestCase(APITestCase):
         data = {"title": "test Article updated!2",
                 "content": "test",
                 "author": self.journalist.id,
-                "created_at": datetime.now(),
+                "created_at": self.article1.created_at,
                 "publisher": self.testpublisher.id,
                 "approved": False}
         # sending edit request as editor
@@ -215,7 +219,7 @@ class SingleArticleAPITestCase(APITestCase):
         data = {"title": "test Article updated!3",
                 "content": "test",
                 "author": self.journalist.id,
-                "created_at": datetime.now(),
+                "created_at": self.article1.created_at,
                 "publisher": self.testpublisher.id,
                 "approved": True}
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.token_e}")
@@ -256,12 +260,7 @@ class SingleArticleAPITestCase(APITestCase):
 
 class APISubscribeTestCase(APITestCase):
     def setUp(self):
-        self.testpublisher = Publisher.objects.create(
-            name="testpublisher"
-        )
-        self.testpublisher2 = Publisher.objects.create(
-            name="testpublisher2"
-        )
+
         self.User = get_user_model()
         self.reader = self.User.objects.create_user(
             username='reader',
@@ -298,6 +297,15 @@ class APISubscribeTestCase(APITestCase):
         self.token_r = Token.objects.create(user=self.reader)
 
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.token_r}")
+
+        self.testpublisher = Publisher.objects.create(
+            name="testpublisher",
+            creator=self.journalist
+        )
+        self.testpublisher2 = Publisher.objects.create(
+            name="testpublisher2",
+            creator=self.journalist
+        )
 
         self.article1 = Article.objects.create(
             title="test Article 1",
@@ -379,9 +387,6 @@ class APISubscribeTestCase(APITestCase):
 class NewsletterTestCase(TestCase):
     def setUp(self):
         self.client = Client()
-        self.testpublisher = Publisher.objects.create(
-            name="testpublisher"
-        )
 
         self.User = get_user_model()
         self.journalist = self.User.objects.create_user(
@@ -408,6 +413,10 @@ class NewsletterTestCase(TestCase):
 
         self.editor.groups.add(create_editor())
 
+        self.testpublisher = Publisher.objects.create(
+            name="testpublisher",
+            creator=self.editor
+        )
         self.newsletter1 = Newsletter.objects.create(
             title="Newsletter 1 Test",
             description="test description",
@@ -447,11 +456,15 @@ class NewsletterTestCase(TestCase):
         data2 = {"title": "test newsletter2", "description": "description"}
 
         self.client.login(username="reader", password="password")
-        response = self.client.post(url, data, format='json')
+        response = self.client.post(url, data, format='json', follow=True)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertIn(
+        stored_messages = list(response.context["messages"])
+        self.assertEqual(len(stored_messages), 1)
+        self.assertEqual(stored_messages[0].level, messages.ERROR)
+        self.assertEqual(
+            str(stored_messages[0]),
             "You do not have permission to create newsletters.",
-            response.content.decode())
+        )
         with self.assertRaises(Newsletter.DoesNotExist):
             Newsletter.objects.get(title="test newsletter")
         self.client.logout()
@@ -479,11 +492,15 @@ class NewsletterTestCase(TestCase):
             kwargs={'newsletter_id': self.newsletter3.pk})
 
         self.client.login(username="reader", password="password")
-        response = self.client.post(url)
+        response = self.client.post(url, follow=True)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertIn(
-            "You do not have permission to delete newsletters",
-            response.content.decode())
+        stored_messages = list(response.context["messages"])
+        self.assertEqual(len(stored_messages), 1)
+        self.assertEqual(stored_messages[0].level, messages.ERROR)
+        self.assertEqual(
+            str(stored_messages[0]),
+            "You do not have permission to delete newsletters.",
+        )
         newsletter = Newsletter.objects.get(id=self.newsletter4.pk)
         self.assertEqual(newsletter.title, self.newsletter4.title)
         self.client.logout()
@@ -510,11 +527,15 @@ class NewsletterTestCase(TestCase):
         data2 = {"new_title": "updated2", "new_description": "description"}
 
         self.client.login(username="reader", password="password")
-        response = self.client.post(url, data, format='json')
+        response = self.client.post(url, data, format='json', follow=True)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertIn(
+        stored_messages = list(response.context["messages"])
+        self.assertEqual(len(stored_messages), 1)
+        self.assertEqual(stored_messages[0].level, messages.ERROR)
+        self.assertEqual(
+            str(stored_messages[0]),
             "You do not have permission to edit newsletters.",
-            response.content.decode())
+        )
         newsletter = Newsletter.objects.get(id=self.newsletter4.pk)
         self.assertNotEqual(newsletter.title, "updated1")
         self.client.logout()
