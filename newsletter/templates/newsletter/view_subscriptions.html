@@ -10,9 +10,9 @@
 
 {% block content %}
 
-    {% if j_articles or p_articles %}
-        {% for j in j_articles %}
-        <h2>Journalist: {{ j.0.author }} </h2>
+    {% if articles %}
+        {% for article in articles %}
+        <h2>Journalist: {{ article.author }} Publisher: {{ article.publisher }}</h2>
         <table border="1" cellpadding="10" cellspacing="0">
             <thead>
                 <tr>
@@ -22,7 +22,6 @@
                     <th>Date Created</th>
                 </tr>
             </thead>
-            {% for article in j %}   
                 <tbody>
                     <tr>
                         <td><a href="{% url 'newsletter:article' article.id %}">{{ article.title }}</a></td>
@@ -31,30 +30,6 @@
                         <td>{{ article.created_at }}</td>
                     </tr>
                 </tbody>
-            {% endfor %}
-        </table>
-        {% endfor %}
-        {% for p in p_articles %}
-        <h2>Publisher: {{ p.0.publisher }}</h2>
-        <table border="1" cellpadding="10" cellspacing="0">
-            <thead>
-                <tr>
-                    <th>Title</th>
-                    <th>Author</th>
-                    <th>Publisher</th>
-                    <th>Date Created</th>
-                </tr>
-            </thead>
-            {% for article in p %}   
-                <tbody>
-                    <tr>
-                        <td><a href="{% url 'newsletter:article' article.id %}">{{ article.title }}</a></td>
-                        <td>{{ article.author }}</td>
-                        <td>{{ article.publisher }}</td>
-                        <td>{{ article.created_at }}</td>
-                    </tr>
-                </tbody>
-            {% endfor %}
         </table>
         {% endfor %}
     {% else %}

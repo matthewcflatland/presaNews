@@ -278,24 +278,21 @@ def view_subscriptions(request):
     # creates lists of user's subscriptions
     journalists = user.journalist_subscriptions.all()
     publishers = user.publisher_subscriptions.all()
-    j_articles = []
-    p_articles = []
+    articles = []
 
-    # iterate through the subscriptions to create a new list
-    # with unique articles
-    for j in journalists:
-        temp = Article.objects.filter(Q(author=j.id), approved=True)
-        j_articles.append(temp)
-
-    for p in publishers:
-        temp = Article.objects.filter(publisher=p, approved=True)
-        p_articles.append(temp)
+    articles = (
+            Article.objects.select_related("author", "publisher")
+            .filter(
+                Q(author__in=journalists) | Q(publisher__in=publishers),
+                approved=True,
+            )
+            .distinct()
+        )
 
     return render(
         request,
         "newsletter/view_subscriptions.html",
-        {"p_articles": p_articles,
-         "j_articles": j_articles}
+        {"articles": articles}
     )
 
 
