@@ -654,12 +654,10 @@ def create_newsletter(request):
     """Display the newsletter creation form and handle new newsletter
     submissions.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Rendered creation form on GET,
-            or a redirect to the newsletter list on POST or permission failure.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :return: Rendered creation form on ``GET``, or a redirect to the
+        newsletter list on ``POST`` or permission failure.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     user = request.user
     if user.has_perms(["newsletter.add_newsletter"]):
