@@ -559,13 +559,11 @@ def list_articles(request):
     Journalists see their own articles, Editors see all articles, and Readers
     see only approved articles.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-
-    Returns:
-        HttpResponse: Rendered ``newsletter/list_articles.html`` template, or
-            ``grabsomore/welcome.html`` with an error if the user lacks view
-            permissions.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :return: Rendered ``newsletter/list_articles.html`` template, or
+        ``grabsomore/welcome.html`` with an error if the user lacks view
+        permissions.
+    :rtype: HttpResponse
     """
     user = request.user
 
