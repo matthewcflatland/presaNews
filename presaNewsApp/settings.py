@@ -88,7 +88,7 @@ DATABASES = {
         "NAME": "presanews_db",  # Your database name
         "USER": os.getenv("DB_USER"),  # Your database user
         "PASSWORD": os.getenv("DB_PASSWORD"),  # Your database password
-        "HOST": "localhost",  # Database is hosted on your own machine
+        "HOST": os.getenv("DB_HOST", "localhost"),  # "db" in Docker, "localhost" locally
         "PORT": "3306",  # Default MySQL port (3306)
     }
 }
