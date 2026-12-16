@@ -1,4 +1,6 @@
+from datetime import datetime
 from django.test import TestCase
+from django.utils import timezone
 from .models import ResetToken, CustomUser
 
 
@@ -38,11 +40,14 @@ class ResetTokenModelTest(TestCase):
         self.user = CustomUser.objects.create_user(
             username="testuser", password="testpassword", email="test@test.com"
         )
+        self.expiry_date = timezone.make_aware(
+            datetime(2026, 12, 31, 23, 59, 59)
+        )
         # Create a ResetToken object for testing
         self.reset_token = ResetToken.objects.create(
             user=self.user,
             token="testtoken",
-            expiry_date="2024-12-31 23:59:59",
+            expiry_date=self.expiry_date,
             used=False,
         )
 
@@ -57,7 +62,7 @@ class ResetTokenModelTest(TestCase):
     def test_reset_token_has_expiry_date(self):
         # Test that a ResetToken object has the expected expiry date
         self.assertEqual(
-            str(self.reset_token.expiry_date), "2024-12-31 23:59:59"
+            self.reset_token.expiry_date, self.expiry_date
         )
 
     def test_reset_token_has_used_flag(self):

@@ -1,0 +1,45 @@
+<!-- newsletter/templates/newsletter/add_users.html --> 
+{% extends 'newsletter/base.html' %}
+{% block title %} 
+  Add Publisher Users
+{% endblock %}
+ 
+{% block header %}
+<h1>List of Journalists and Editors</h1>  
+{% endblock header %}
+
+{% block content %}
+
+    {% if all_users %}
+    <form method="POST">
+        {% csrf_token %}
+        <table border="1" cellpadding="10" cellspacing="0">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Role</th>
+                    <th>Add</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for user in all_users %}
+                    <tr>
+                        <td>{{ user.username }}</td>
+                        <td>{{ user.role }}</td>
+                        <td><input type="checkbox" id="users" name="users" value="{{ user.id }}"></td>
+                    </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        <br><br>
+        <button type="submit">Add</button>
+    </form>
+    {% else %}
+        <p>No Users available.</p>
+    {% endif %}
+    <div class="menu"> 
+    <br>
+    <a href="{% url 'newsletter:list_publishers' %}" class="btn">📋 Back to Publishers</a>
+  </div>
+{% endblock %} 
+

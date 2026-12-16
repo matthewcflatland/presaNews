@@ -1,0 +1,29 @@
+<!-- newsletter/templates/newsletter/create_publisher.html --> 
+{% extends 'newsletter/base.html' %}
+{% block title %} 
+  Create Publisher 
+{% endblock %}
+
+{% block header %}
+<h1>Create Publisher</h1>  
+{% endblock header %}
+
+
+{% block content %} 
+
+<form method="POST">
+    {% csrf_token %}
+    <table border="1" cellpadding="10" cellspacing="0">
+        <tr>
+            <td><label for="name">Name:</label></td>
+            <td><input type="text" id="name" name="name" required /></td>
+        </tr>
+    </table>
+    <br>
+    <button type="submit">Save</button>
+</form>
+  <div class="menu"> 
+    <br>
+    <a href="{% url 'newsletter:list_publishers' %}" class="btn">📋 Back to Publishers</a>
+  </div>
+{% endblock %} 
