@@ -1,5 +1,5 @@
 <!-- newsletter/templates/newsletter/edit_newsletter.html --> 
-{% extends 'base.html' %} 
+{% extends 'newsletter/base.html' %}
 {% block title %} 
   Newsletter - {{ newsletter.title }} 
 {% endblock %}
@@ -11,7 +11,7 @@
 
 {% block content %} 
   
-<table cellpadding="10" cellspacing="0">
+
     <form method="POST">
         {% csrf_token %}
         <table border="1" cellpadding="10" cellspacing="0">
@@ -34,7 +34,7 @@
                 <td><p>{{ newsletter.created_at }}</p></td>                
             </tr>            
             <tr>
-                <td><label for="account_type">Select An Article To Remove: </label></td>
+                <td><label for="article">Select An Article To Remove: </label></td>
                 <td>
                     {% if articles %}
                         <select name="articles" id="article">
@@ -60,9 +60,7 @@
             <button type="submit">Delete Post</button>
         </form>
         <br>
-            <a href="{% url 'newsletter:list_newsletters' %}">
-                <button>📋 back</button>
-            </a>  
+        <a href="{% url 'newsletter:list_newsletters' %}" class="btn">📋 back</a> 
     </div>
     
 {% endblock %}

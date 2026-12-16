@@ -1,5 +1,5 @@
 <!-- newsletter/templates/newsletter/edit_article.html --> 
-{% extends 'base.html' %} 
+{% extends 'newsletter/base.html' %}
 {% block title %} 
   Article - {{ article.title }} 
 {% endblock %}
@@ -11,7 +11,6 @@
 
 {% block content %} 
   
-<table cellpadding="10" cellspacing="0">
     <form method="POST">
         {% csrf_token %}
         <table border="1" cellpadding="10" cellspacing="0">
@@ -47,10 +46,7 @@
                 <td><label for="date">Created On:</label></td>
                 <td><p>{{ article.created_at }}</p></td>                
             </tr>            
-            <tr>
-
-            </tr>
-            {% if user_group == "Editor" %}
+            {% if user.role == "Editor" %}
             <tr>
                 <td><label for="approved">Approved:</label></td>
                 <td>
@@ -73,9 +69,7 @@
             
         </form> 
         <br>
-            <a href="{% url 'newsletter:list_articles' %}">
-                <button>📋 back</button>
-            </a> 
+        <a href="{% url 'newsletter:list_articles' %}" class="btn">📋 back</a>
     </div>
     
 {% endblock %}

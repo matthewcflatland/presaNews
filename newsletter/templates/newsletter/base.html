@@ -24,11 +24,12 @@ initial-scale=1.0" />
       </h1> 
       <!-- Add navigation links or other header content here --> 
     </header>
-    {% if error %}
-      <p style="color: red;">{{ error }}</p>
-    {% endif %}
-    {% if notification %}
-      <p style="color: green;">{{ notification }}</p>
+    {% if messages %}
+      <ul class="messages">
+        {% for message in messages %}
+          <li class="{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+      </ul>
     {% endif %}
 
     <main> 
@@ -38,10 +39,8 @@ initial-scale=1.0" />
 
     <footer> 
       <!-- Add footer content or links here -->
-      <div style="margin-top: 20px;">  
-        <a href="{% url 'grabsomore:welcome' %}">
-            <button>⬅️Back Home</button>
-        </a>
+      <div class="footer-nav">
+        <a href="{% url 'grabsomore:welcome' %}" class="btn">⬅️Back Home</a>
       </div>
     </footer>
 
