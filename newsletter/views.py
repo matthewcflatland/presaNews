@@ -838,14 +838,12 @@ def display_newsletter(request, newsletter_id):
     Editors and the newsletter's author see all attached articles; Readers see
     only approved articles.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-        newsletter_id (int): Primary key of the newsletter to display.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Rendered
-            ``newsletter/newsletter.html`` template, or a redirect to the
-            newsletter list if missing or unauthorized.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :param int newsletter_id: Primary key of the :class:`Newsletter` to
+        display.
+    :return: Rendered ``newsletter/newsletter.html`` template, or a redirect
+        to the newsletter list if missing or unauthorized.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     user = request.user
 
