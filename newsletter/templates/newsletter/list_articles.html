@@ -22,7 +22,7 @@
                         <th>Approved</th>
                         <th>Review</th>
                     {% endif %}
-                    {% if user_group == "Reader" %}
+                    {% if user.role == "Reader" %}
                         <th>Subscribe to Journalist</th>
                         <th>Subscribe to Publisher</th>
                     {% endif %}
@@ -43,7 +43,7 @@
                             {% endif %}
                             <td><a href="{% url 'newsletter:edit_article' article.id %}">Edit</a></td>
                         {% endif %}
-                        {% if user_group == "Reader" %}
+                        {% if user.role == "Reader" %}
                             <td>
                                 <a href="{% url 'newsletter:subscribe_journalist' article.id %}">
                                     <button>📋 Subscribe</button>
