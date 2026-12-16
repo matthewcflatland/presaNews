@@ -401,12 +401,10 @@ def subscribe_publisher(request, article_id):
 def create_article(request):
     """Display the article creation form and handle new article submissions.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Rendered creation form on GET,
-            or a redirect to the article list on POST or permission failure.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :return: Rendered creation form on ``GET``, or a redirect to the article
+        list on ``POST`` or permission failure.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     user = request.user
     if user.has_perms(["newsletter.add_article"]):
