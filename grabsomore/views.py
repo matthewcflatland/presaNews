@@ -1,4 +1,5 @@
-"""Authentication, registration, landing, and password reset views for grabsomore."""
+"""Authentication, registration, landing, and password reset views for
+grabsomore."""
 
 import os
 import secrets
@@ -289,7 +290,8 @@ def generate_reset_url(request, user):
 
 
 def send_password_reset(request):
-    """Handle password reset requests and dispatch a reset email if the user exists.
+    """Handle password reset requests and dispatch a reset email if the user
+    exists.
 
     Always renders the confirmation page after submission to prevent account
     enumeration.
@@ -316,7 +318,8 @@ def send_password_reset(request):
             )
 
         except ObjectDoesNotExist:
-            # Render confirmation even if no account matches to prevent email enumeration
+            # Render confirmation even if no account matches to prevent email
+            # enumeration
             return render(
                 request,
                 "grabsomore/reset_email_sent.html",
@@ -327,7 +330,8 @@ def send_password_reset(request):
 
 
 def reset_user_password(request, token):
-    """Validate a password reset token from a link and render the new-password form.
+    """Validate a password reset token from a link and render the new-password
+    form.
 
     Args:
         request (HttpRequest): The incoming HTTP request.
@@ -361,7 +365,8 @@ def reset_user_password(request, token):
 
 
 def reset_password(request):
-    """Process the new-password submission, update the user's password, and clear the token.
+    """Process the new-password submission, update the user's password, and
+    clear the token.
 
     Args:
         request (HttpRequest): The incoming HTTP request.

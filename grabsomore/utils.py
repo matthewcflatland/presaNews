@@ -4,7 +4,8 @@ from django.contrib.auth.models import Group, Permission
 
 
 def _get_or_create_group(name, codenames, app_label="newsletter"):
-    """Retrieve a permission group by name or create it with default permissions.
+    """Retrieve a permission group by name or create it with default
+    permissions.
 
     Permissions are only assigned when the group is newly created.
 
@@ -28,7 +29,8 @@ def _get_or_create_group(name, codenames, app_label="newsletter"):
 
 
 def create_reader():
-    """Retrieve or create the Reader group with read-only article and newsletter permissions.
+    """Retrieve or create the Reader group with read-only article and
+    newsletter permissions.
 
     Returns:
         Group: The ``"Reader"`` Django Group instance.
@@ -43,7 +45,8 @@ def create_reader():
 
 
 def create_editor():
-    """Retrieve or create the Editor group with article, newsletter, and publisher permissions.
+    """Retrieve or create the Editor group with article, newsletter, and
+    publisher permissions.
 
     Returns:
         Group: The ``"Editor"`` Django Group instance.
@@ -67,7 +70,8 @@ def create_editor():
 
 
 def create_journalist():
-    """Retrieve or create the Journalist group with CRUD permissions for articles and newsletters.
+    """Retrieve or create the Journalist group with CRUD permissions for
+    articles and newsletters.
 
     Returns:
         Group: The ``"Journalist"`` Django Group instance.

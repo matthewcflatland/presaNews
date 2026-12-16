@@ -4,12 +4,13 @@ from django.db import models
 
 class Publisher(models.Model):
     """Model to represent a publisher in the system."""
+
     name = models.CharField(max_length=100, unique=True)
     creator = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name="created_publishers"
-        )
+        related_name="created_publishers",
+    )
     # The name of the publisher, like "Tech News Daily"
 
     def __str__(self):
@@ -20,6 +21,7 @@ class Publisher(models.Model):
 
 class Article(models.Model):
     """Model to represent an article in the system."""
+
     title = models.CharField(max_length=200)
     # The title of the article
 
@@ -29,8 +31,8 @@ class Article(models.Model):
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name="articles"
-        )
+        related_name="articles",
+    )
     # The user who wrote the article; if the user is deleted,
     # the article is also deleted
 
@@ -43,11 +45,8 @@ class Article(models.Model):
     approved_date = models.DateTimeField(blank=True, null=True)
 
     publisher = models.ForeignKey(
-        Publisher,
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True
-        )  # Optional
+        Publisher, on_delete=models.CASCADE, null=True, blank=True
+    )  # Optional
 
     def __str__(self):
         # This makes it easier to see the article’s title when printing
@@ -57,6 +56,7 @@ class Article(models.Model):
 
 class Newsletter(models.Model):
     """Model to represent a newsletter in the system."""
+
     title = models.CharField(max_length=200)
     # The title of the newsletter
 
@@ -70,8 +70,8 @@ class Newsletter(models.Model):
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name="newsletters"
-        )
+        related_name="newsletters",
+    )
     # The user who created the newsletter; if the user is deleted, the
     # newsletter is also deleted
 

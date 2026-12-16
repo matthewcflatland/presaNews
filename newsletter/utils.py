@@ -15,13 +15,13 @@ def build_email(url, users, article):
     """Build notification email messages for users subscribed to a new article.
 
     Args:
-        users (QuerySet[CustomUser] | Iterable[CustomUser]): The recipient users
-            who should receive the notification.
+        users (QuerySet[CustomUser] | Iterable[CustomUser]): The recipient
+            users who should receive the notification.
         article (Article): The newly approved article being announced.
 
     Returns:
-        list[EmailMessage]: A list of unsent Django EmailMessage instances ready
-            to be dispatched.
+        list[EmailMessage]: A list of unsent Django EmailMessage instances
+            ready to be dispatched.
     """
     emails = []
     for user in users:
@@ -59,7 +59,8 @@ def get_publisher(pub_id):
 
 
 def check_can_edit(user, article):
-    """Check whether a user has permission to edit or delete an article/newsletter.
+    """Check whether a user has permission to edit or delete an
+    article/newsletter.
 
     Editors can edit any item, while Journalists can only edit items they
     authored.
@@ -100,7 +101,8 @@ def check_can_approve(user, article):
 
 
 def approve_article(request, article):
-    """Approve an article, notify subscribers via email, and ping the approval API.
+    """Approve an article, notify subscribers via email, and ping the approval
+    API.
 
     Marks the article as approved with the current timestamp, sends email
     notifications to all users subscribed to the article's author or
@@ -133,7 +135,8 @@ def approve_article(request, article):
 
     # Send notification emails to all matched subscribers
     url = request.build_absolute_uri(
-        reverse("newsletter:article", args=[article.id]))
+        reverse("newsletter:article", args=[article.id])
+    )
     emails = build_email(url, users, article)
     get_connection().send_messages(emails)
 
@@ -144,12 +147,7 @@ def approve_article(request, article):
         data = {"article_id": article.id}
         target_url = request.build_absolute_uri(reverse("api_approved"))
         header = {"Authorization": f"token {token}"}
-        requests.post(
-            target_url,
-            json=data,
-            headers=header,
-            timeout=10
-        )
+        requests.post(target_url, json=data, headers=header, timeout=10)
     except Token.DoesNotExist:
         return "Error: Invalid token. Please log in again."
     except requests.exceptions.Timeout:
