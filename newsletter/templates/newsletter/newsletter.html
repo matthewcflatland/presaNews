@@ -1,5 +1,5 @@
 <!-- newsletter/templates/newsletter/newsletter.html --> 
-{% extends 'base.html' %} 
+{% extends 'newsletter/base.html' %}
 {% block title %} 
   Newsletter - {{ newsletter.title }} 
 {% endblock %}
@@ -19,4 +19,8 @@
         </div>
     </div>
 {% endfor %}
+  <div class="menu"> 
+    <br>
+    <a href="{% url 'newsletter:list_newsletters' %}" class="btn">📋 Back to Newsletters</a>
+  </div>
 {% endblock %} 

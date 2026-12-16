@@ -1,132 +1,91 @@
-from newsletter.models import Publisher
-from django.contrib.auth.models import (
-    Group,
-    Permission,
-)  # Django's built-in user, group, and permission models
+"""Helper functions for creating and configuring user permission groups."""
+
+from django.contrib.auth.models import Group, Permission
 
 
-def create_publisher(new_publisher):
+def _get_or_create_group(name, codenames, app_label="newsletter"):
+    """Retrieve a permission group by name or create it with default
+    permissions.
 
-    if new_publisher == "" or new_publisher == "Optional":
-        publisher = None
+    Permissions are only assigned when the group is newly created.
 
-    else:
-        try:
-            publisher = Publisher.objects.get(name=new_publisher)
-        except Publisher.DoesNotExist:
-            publisher = Publisher.objects.create(name=new_publisher)
+    Args:
+        name (str): The name of the Django auth group (e.g., ``"Reader"``).
+        codenames (list[str]): Permission codenames to assign if created.
+        app_label (str, optional): The Django app label owning the
+            permissions. Defaults to ``"newsletter"``.
 
-    return publisher
+    Returns:
+        Group: The retrieved or newly created Django Group instance.
+    """
+    group, created = Group.objects.get_or_create(name=name)
+    if created:
+        permissions = Permission.objects.filter(
+            codename__in=codenames,
+            content_type__app_label=app_label,
+        )
+        group.permissions.set(permissions)
+    return group
 
 
 def create_reader():
-    """creates the reader group if it does not exist or applies
-      the reader group to the new user"""
-    try:
-        group = Group.objects.get(name="Reader")
-    except Group.DoesNotExist:
-        # If it doesn't exist, create it
-        group = Group.objects.create(name="Reader")
-        group.permissions.set([
-            Permission.objects.get(
-                codename="view_article",
-                content_type__app_label="newsletter"
-            ),
-            Permission.objects.get(
-                codename="view_newsletter",
-                content_type__app_label="newsletter"
-            )
-        ])
-        group.save()
+    """Retrieve or create the Reader group with read-only article and
+    newsletter permissions.
 
-    return group
+    Returns:
+        Group: The ``"Reader"`` Django Group instance.
+    """
+    return _get_or_create_group(
+        name="Reader",
+        codenames=[
+            "view_article",
+            "view_newsletter",
+        ],
+    )
 
 
 def create_editor():
-    """creates the editor group if it does not exist or applies
-    the editor group to the new user"""
-    try:
-        group = Group.objects.get(name="Editor")
-    except Group.DoesNotExist:
-        # If it doesn't exist, create it
-        group = Group.objects.create(name="Editor")
-        group.permissions.set([
-            Permission.objects.get(
-                codename="view_article",
-                content_type__app_label="newsletter"
-            ),
-            Permission.objects.get(
-                codename="change_article",
-                content_type__app_label="newsletter"
-            ),
-            Permission.objects.get(
-                codename="delete_article",
-                content_type__app_label="newsletter"
-            ),
-            Permission.objects.get(
-                codename="view_newsletter",
-                content_type__app_label="newsletter"
-            ),
-            Permission.objects.get(
-                codename="change_newsletter",
-                content_type__app_label="newsletter"
-            ),
-            Permission.objects.get(
-                codename="delete_newsletter",
-                content_type__app_label="newsletter"
-            ),
-            Permission.objects.get(
-                codename="add_newsletter",
-                content_type__app_label="newsletter"
-            ),
-        ])
-        group.save()
+    """Retrieve or create the Editor group with article, newsletter, and
+    publisher permissions.
 
-    return group
+    Returns:
+        Group: The ``"Editor"`` Django Group instance.
+    """
+    return _get_or_create_group(
+        name="Editor",
+        codenames=[
+            "view_article",
+            "change_article",
+            "delete_article",
+            "view_newsletter",
+            "change_newsletter",
+            "delete_newsletter",
+            "add_newsletter",
+            "add_publisher",
+            "view_publisher",
+            "delete_publisher",
+            "change_publisher",
+        ],
+    )
 
 
 def create_journalist():
-    """creates the journalist group if it does not exist or applies
-      the journalist group to the new user"""
-    try:
-        group = Group.objects.get(name="Journalist")
-    except Group.DoesNotExist:
-        # If it doesn't exist, create it
-        group = Group.objects.create(name="Journalist")
-        group.permissions.set([
-            Permission.objects.get(
-                codename="view_article",
-                content_type__app_label="newsletter"
-            ),
-            Permission.objects.get(
-                codename="change_article",
-                content_type__app_label="newsletter"
-            ),
-            Permission.objects.get(
-                codename="delete_article",
-                content_type__app_label="newsletter"
-            ),
-            Permission.objects.get(
-                codename="add_article",
-                content_type__app_label="newsletter"
-            ),
-            Permission.objects.get(
-                codename="view_newsletter",
-                content_type__app_label="newsletter"
-            ),
-            Permission.objects.get(
-                codename="change_newsletter",
-                content_type__app_label="newsletter"
-            ),
-            Permission.objects.get(
-                codename="delete_newsletter",
-                content_type__app_label="newsletter"
-            ),
-            Permission.objects.get(
-                codename="add_newsletter",
-                content_type__app_label="newsletter"
-            )
-        ])
-        group.save()
+    """Retrieve or create the Journalist group with CRUD permissions for
+    articles and newsletters.
 
-    return group
+    Returns:
+        Group: The ``"Journalist"`` Django Group instance.
+    """
+    return _get_or_create_group(
+        name="Journalist",
+        codenames=[
+            "view_article",
+            "change_article",
+            "delete_article",
+            "add_article",
+            "view_newsletter",
+            "change_newsletter",
+            "delete_newsletter",
+            "add_newsletter",
+        ],
+    )
