@@ -83,14 +83,13 @@ def check_can_edit(user, article):
 def check_can_approve(user, article):
     """Check whether a user can approve an unapproved article.
 
-    Args:
-        user (CustomUser): The user attempting to approve the article.
-        article (Article): The article being checked.
-
-    Returns:
-        bool: ``True`` if the user has the ``"Editor"`` role and the article
-            is not yet approved, ``False`` otherwise.
+    :param CustomUser user: User attempting to approve the article.
+    :param Article article: :class:`Article` instance being checked.
+    :return: ``True`` if the user has the ``"Editor"`` role and the article
+        is not yet approved, ``False`` otherwise.
+    :rtype: bool
     """
+
     if user.role == "Editor":
         if article.approved:
             return False
