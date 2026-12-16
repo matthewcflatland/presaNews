@@ -198,12 +198,9 @@ def change_user_password(username, new_password):
 def logout_user(request):
     """Log out the currently authenticated user and redirect to the login page.
 
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-
-    Returns:
-        HttpResponseRedirect | None: Redirect to ``grabsomore:login`` if a
-            user object is present on the request.
+    :param HttpRequest request: Incoming HTTP request.
+    :return: Redirect to ``grabsomore:login``.
+    :rtype: HttpResponseRedirect
     """
     if request.user is not None:
         logout(request)
