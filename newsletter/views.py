@@ -924,17 +924,16 @@ def add_article(request, newsletter_id):
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def create_publisher(request):
-    """Display the publisher creation form and create a new Publisher record.
+    """Display the publisher creation form and create a new :class:`Publisher`
+    record.
 
     Associates the newly created publisher with the requesting user inside an
     atomic database transaction.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Rendered creation form on GET,
-            or a redirect to the publisher list (or back to form on error).
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :return: Rendered creation form on ``GET``, or a redirect to the
+        publisher list (or back to form on error).
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     current_user = request.user
     if current_user.has_perms(["newsletter.add_publisher"]):
