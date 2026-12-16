@@ -21,15 +21,15 @@
                     <th>Add</th>
                 </tr>
             </thead>
+            <tbody>
             {% for user in all_users %}
-                <tbody>
                     <tr>
                         <td>{{ user.username }}</td>
                         <td>{{ user.role }}</td>
                         <td><input type="checkbox" id="users" name="users" value="{{ user.id }}"></td>
                     </tr>
-                </tbody>
             {% endfor %}
+            </tbody>
         </table>
         <br><br>
         <button type="submit">Add</button>

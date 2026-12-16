@@ -1,4 +1,4 @@
-<!-- newsletter/templates/newsletter/add_articles.html --> 
+<!-- newsletter/templates/newsletter/add_article.html --> 
 {% extends 'base.html' %} 
 {% block title %} 
   Add Newsletter Articles
@@ -24,8 +24,8 @@
                     <th>Add</th>
                 </tr>
             </thead>
+            <tbody>
             {% for article in all_articles %}
-                <tbody>
                     <tr>
                         <td><a href="{% url 'newsletter:article' article.id %}">{{ article.title }}</a></td>
                         <td>{{ article.author }}</td>
@@ -38,8 +38,8 @@
                         {% endif %}
                         <td><input type="checkbox" id="articles" name="articles" value="{{ article.id }}"></td>
                     </tr>
-                </tbody>
             {% endfor %}
+            </tbody>
         </table>
         <br><br>
         <button type="submit">Add</button>
