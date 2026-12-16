@@ -1,9 +1,15 @@
+"""Database models for publishers, articles, and newsletters."""
+
 from django.conf import settings
 from django.db import models
 
 
 class Publisher(models.Model):
-    """Model to represent a publisher in the system."""
+    """Model representing a publisher in the newsletter system.
+
+    :ivar str name: Unique name of the publisher.
+    :ivar CustomUser creator: User account that created the publisher.
+    """
 
     name = models.CharField(max_length=100, unique=True)
     creator = models.ForeignKey(
