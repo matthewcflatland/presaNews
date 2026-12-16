@@ -20,7 +20,7 @@ from django.urls import reverse, reverse_lazy  # Helps get URLs by their names
 from django.contrib.auth.decorators import (
     login_required,
 )  # Makes sure only logged-in users can access pages
-from datetime import datetime, timedelta
+from datetime import timedelta
 from .utils import (
     create_editor,  # create editor group if missing
     create_journalist,  # create journalist group if missing
@@ -69,7 +69,7 @@ def login_user(request):
 
             # Set the session to expire on 30 days from now (so user stays
             # logged in until then)
-            now = datetime.now()
+            now = timezone.now()
             exp_date = now + timedelta(days=30)
             expiry_seconds = int((exp_date - now).total_seconds())
             if expiry_seconds > 0:
@@ -158,10 +158,11 @@ def register_user(request):
                             user.journalist_subscriptions.clear()
                             user.publisher_subscriptions.clear()
                         else:
-                            # If account type is invalid, do nothing (or handle error)
-                            return render(request, "grabsomore/account_type.html", {
-                                "error": "Invalid account type selected."
-                            })
+                            # If account type is invalid
+                            return render(
+                                request, "grabsomore/account_type.html",
+                                {"error": "Invalid account type selected."}
+                                )
 
                 except IntegrityError:
                     return render(
@@ -268,7 +269,7 @@ def generate_reset_url(user):
     ).hexdigest()  # Hash the token to store securely
 
     # Save the hashed token and expiry date to the database
-    reset_token = ResetToken.objects.create(
+    ResetToken.objects.create(
         user=user, token=hashed_token, expiry_date=expiry_date
     )
     # Add the raw token (not hashed) to the URL for verification later

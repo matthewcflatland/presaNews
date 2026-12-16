@@ -5,7 +5,7 @@ from django.urls import reverse, reverse_lazy
 from django.views.decorators.http import require_POST
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
-from datetime import datetime
+from django.utils import timezone
 from django.contrib import messages
 from .models import Article, Newsletter, Publisher
 from grabsomore.models import CustomUser
@@ -246,7 +246,7 @@ def api_view_articles(request):
                 title=title,
                 content=content,
                 author=user,
-                created_at=datetime.now(),
+                created_at=timezone.now(),
                 approved=False,
                 publisher=publisher
             )
@@ -382,7 +382,7 @@ def create_article(request):
                 title=title,
                 content=content,
                 author=user,
-                created_at=datetime.now(),
+                created_at=timezone.now(),
                 approved=False,
                 publisher=publisher
             )
@@ -607,7 +607,7 @@ def create_newsletter(request):
                 title=title,
                 description=description,
                 author=user,
-                created_at=datetime.now()
+                created_at=timezone.now()
             )
 
             return redirect(reverse("newsletter:list_newsletters"))
@@ -841,7 +841,8 @@ def create_publisher(request):
                         name=name,
                         creator=current_user
                     )[0]
-                    current_user.publisher.add(Publisher.objects.get(name=name))
+                    current_user.publisher.add(
+                        Publisher.objects.get(name=name))
                     return redirect(reverse("newsletter:list_publishers"))
 
             except IntegrityError:
