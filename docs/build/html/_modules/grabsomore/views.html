@@ -1,0 +1,543 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>grabsomore.views &mdash; presaNews 00.00.01 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=d7bb8d4d"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            presaNews
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../modules.html">PresaNews</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">presaNews</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">grabsomore.views</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for grabsomore.views</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Authentication, registration, landing, and password reset views for</span>
+<span class="sd">grabsomore."""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">secrets</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">timedelta</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hashlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">sha256</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.contrib.auth</span><span class="w"> </span><span class="kn">import</span> <span class="n">authenticate</span><span class="p">,</span> <span class="n">login</span><span class="p">,</span> <span class="n">logout</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.contrib.auth.decorators</span><span class="w"> </span><span class="kn">import</span> <span class="n">login_required</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.contrib.auth.hashers</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_password</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.core.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ObjectDoesNotExist</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.core.mail</span><span class="w"> </span><span class="kn">import</span> <span class="n">EmailMessage</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">IntegrityError</span><span class="p">,</span> <span class="n">transaction</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.http</span><span class="w"> </span><span class="kn">import</span> <span class="n">HttpResponseRedirect</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.shortcuts</span><span class="w"> </span><span class="kn">import</span> <span class="n">redirect</span><span class="p">,</span> <span class="n">render</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.urls</span><span class="w"> </span><span class="kn">import</span> <span class="n">reverse</span><span class="p">,</span> <span class="n">reverse_lazy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">timezone</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dotenv</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dotenv</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">rest_framework.authtoken.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Token</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">CustomUser</span><span class="p">,</span> <span class="n">ResetToken</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_editor</span><span class="p">,</span> <span class="n">create_journalist</span><span class="p">,</span> <span class="n">create_reader</span>
+
+<span class="c1"># Load environment variables from .env (e.g., EMAIL_HOST_USER)</span>
+<span class="n">load_dotenv</span><span class="p">()</span>
+
+
+<div class="viewcode-block" id="login_user">
+<a class="viewcode-back" href="../../grabsomore.html#grabsomore.views.login_user">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">login_user</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Render the login page and authenticate user credentials on submission.</span>
+
+<span class="sd">    On successful authentication, establishes a 30-day session and stores the</span>
+<span class="sd">    user's ID and username in the session dictionary.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming HTTP request.</span>
+<span class="sd">    :return: Redirect to the welcome page on success, or rendered</span>
+<span class="sd">        ``grabsomore/login.html`` template.</span>
+<span class="sd">    :rtype: HttpResponse | HttpResponseRedirect</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">"POST"</span><span class="p">:</span>
+        <span class="n">username</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"username"</span><span class="p">)</span>
+        <span class="n">password</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"password"</span><span class="p">)</span>
+
+        <span class="n">user</span> <span class="o">=</span> <span class="n">authenticate</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">username</span><span class="o">=</span><span class="n">username</span><span class="p">,</span> <span class="n">password</span><span class="o">=</span><span class="n">password</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">user</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">login</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">user</span><span class="p">)</span>
+
+            <span class="c1"># Configure session persistence for 30 days</span>
+            <span class="n">expiry_seconds</span> <span class="o">=</span> <span class="mi">30</span> <span class="o">*</span> <span class="mi">24</span> <span class="o">*</span> <span class="mi">60</span> <span class="o">*</span> <span class="mi">60</span>
+            <span class="k">if</span> <span class="n">expiry_seconds</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">request</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">set_expiry</span><span class="p">(</span><span class="n">expiry_seconds</span><span class="p">)</span>
+
+            <span class="n">request</span><span class="o">.</span><span class="n">session</span><span class="p">[</span><span class="s2">"user_id"</span><span class="p">]</span> <span class="o">=</span> <span class="n">user</span><span class="o">.</span><span class="n">id</span>
+            <span class="n">request</span><span class="o">.</span><span class="n">session</span><span class="p">[</span><span class="s2">"username"</span><span class="p">]</span> <span class="o">=</span> <span class="n">user</span><span class="o">.</span><span class="n">username</span>
+
+            <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span><span class="n">reverse</span><span class="p">(</span><span class="s2">"grabsomore:welcome"</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+                <span class="n">request</span><span class="p">,</span>
+                <span class="s2">"grabsomore/login.html"</span><span class="p">,</span>
+                <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="s2">"Invalid credentials"</span><span class="p">},</span>
+            <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">"grabsomore/login.html"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="account_selector">
+<a class="viewcode-back" href="../../grabsomore.html#grabsomore.views.account_selector">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">account_selector</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Render the account-type selection step prior to user registration.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming HTTP request.</span>
+<span class="sd">    :return: Rendered ``grabsomore/account_type.html`` on ``GET``, or</span>
+<span class="sd">        ``grabsomore/register.html`` pre-populated with ``account_type`` on</span>
+<span class="sd">        ``POST``.</span>
+<span class="sd">    :rtype: HttpResponse</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">"POST"</span><span class="p">:</span>
+        <span class="n">account_type</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"account_type"</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+            <span class="n">request</span><span class="p">,</span>
+            <span class="s2">"grabsomore/register.html"</span><span class="p">,</span>
+            <span class="p">{</span><span class="s2">"account_type"</span><span class="p">:</span> <span class="n">account_type</span><span class="p">},</span>
+        <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">"grabsomore/account_type.html"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="register_user">
+<a class="viewcode-back" href="../../grabsomore.html#grabsomore.views.register_user">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">register_user</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Handle new user registration, role assignment, and automatic login.</span>
+
+<span class="sd">    Creates a :class:`~grabsomore.models.CustomUser`, generates an API auth</span>
+<span class="sd">    token, assigns the user to the permission group matching ``account_type``</span>
+<span class="sd">    (Reader, Editor, or Journalist) via :func:`create_reader`,</span>
+<span class="sd">    :func:`create_editor`, or :func:`create_journalist`, and clears</span>
+<span class="sd">    subscription fields for non-Reader accounts.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming HTTP request.</span>
+<span class="sd">    :return: Redirect to the welcome page on successful registration, or</span>
+<span class="sd">        rendered registration or account-type templates on ``GET`` or</span>
+<span class="sd">        validation failure.</span>
+<span class="sd">    :rtype: HttpResponse | HttpResponseRedirect</span>
+<span class="sd">    """</span>
+    <span class="n">account_type</span> <span class="o">=</span> <span class="s2">"default"</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">"POST"</span><span class="p">:</span>
+        <span class="n">username</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"username"</span><span class="p">)</span>
+        <span class="n">account_type</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"account_type"</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">username</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+                <span class="n">request</span><span class="p">,</span>
+                <span class="s2">"grabsomore/register.html"</span><span class="p">,</span>
+                <span class="p">{</span><span class="s2">"account_type"</span><span class="p">:</span> <span class="n">account_type</span><span class="p">},</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">password</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"password"</span><span class="p">)</span>
+            <span class="n">confirm_password</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"confirm_password"</span><span class="p">)</span>
+            <span class="n">email</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"email"</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="n">password</span> <span class="o">==</span> <span class="n">confirm_password</span><span class="p">:</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="k">with</span> <span class="n">transaction</span><span class="o">.</span><span class="n">atomic</span><span class="p">():</span>
+                        <span class="n">user</span> <span class="o">=</span> <span class="n">CustomUser</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">create_user</span><span class="p">(</span>
+                            <span class="n">username</span><span class="o">=</span><span class="n">username</span><span class="p">,</span>
+                            <span class="n">password</span><span class="o">=</span><span class="n">password</span><span class="p">,</span>
+                            <span class="n">email</span><span class="o">=</span><span class="n">email</span><span class="p">,</span>
+                            <span class="n">role</span><span class="o">=</span><span class="n">account_type</span><span class="p">,</span>
+                        <span class="p">)</span>
+                        <span class="n">Token</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get_or_create</span><span class="p">(</span><span class="n">user</span><span class="o">=</span><span class="n">user</span><span class="p">)</span>
+
+                        <span class="k">if</span> <span class="n">account_type</span> <span class="o">==</span> <span class="s2">"Reader"</span><span class="p">:</span>
+                            <span class="n">reader_group</span> <span class="o">=</span> <span class="n">create_reader</span><span class="p">()</span>
+                            <span class="n">user</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">reader_group</span><span class="p">)</span>
+
+                        <span class="k">elif</span> <span class="n">account_type</span> <span class="o">==</span> <span class="s2">"Editor"</span><span class="p">:</span>
+                            <span class="n">editor_group</span> <span class="o">=</span> <span class="n">create_editor</span><span class="p">()</span>
+                            <span class="n">user</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">editor_group</span><span class="p">)</span>
+                            <span class="n">user</span><span class="o">.</span><span class="n">journalist_subscriptions</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+                            <span class="n">user</span><span class="o">.</span><span class="n">publisher_subscriptions</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+
+                        <span class="k">elif</span> <span class="n">account_type</span> <span class="o">==</span> <span class="s2">"Journalist"</span><span class="p">:</span>
+                            <span class="n">journalist_group</span> <span class="o">=</span> <span class="n">create_journalist</span><span class="p">()</span>
+                            <span class="n">user</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">journalist_group</span><span class="p">)</span>
+                            <span class="n">user</span><span class="o">.</span><span class="n">journalist_subscriptions</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+                            <span class="n">user</span><span class="o">.</span><span class="n">publisher_subscriptions</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+                                <span class="n">request</span><span class="p">,</span>
+                                <span class="s2">"grabsomore/account_type.html"</span><span class="p">,</span>
+                                <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="s2">"Invalid account type selected."</span><span class="p">},</span>
+                            <span class="p">)</span>
+
+                <span class="k">except</span> <span class="n">IntegrityError</span><span class="p">:</span>
+                    <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+                        <span class="n">request</span><span class="p">,</span>
+                        <span class="s2">"grabsomore/register.html"</span><span class="p">,</span>
+                        <span class="p">{</span>
+                            <span class="s2">"error"</span><span class="p">:</span> <span class="s2">"Email or username already in use."</span><span class="p">,</span>
+                            <span class="s2">"account_type"</span><span class="p">:</span> <span class="n">account_type</span><span class="p">,</span>
+                        <span class="p">},</span>
+                    <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+                    <span class="n">request</span><span class="p">,</span>
+                    <span class="s2">"grabsomore/register.html"</span><span class="p">,</span>
+                    <span class="p">{</span>
+                        <span class="s2">"error"</span><span class="p">:</span> <span class="s2">"Passwords do not match."</span><span class="p">,</span>
+                        <span class="s2">"account_type"</span><span class="p">:</span> <span class="n">account_type</span><span class="p">,</span>
+                    <span class="p">},</span>
+                <span class="p">)</span>
+
+            <span class="n">user</span><span class="o">.</span><span class="n">save</span><span class="p">()</span>
+            <span class="n">login</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">user</span><span class="p">)</span>
+
+            <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="n">reverse</span><span class="p">(</span><span class="s2">"grabsomore:welcome"</span><span class="p">))</span>
+
+    <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+        <span class="n">request</span><span class="p">,</span>
+        <span class="s2">"grabsomore/register.html"</span><span class="p">,</span>
+        <span class="p">{</span><span class="s2">"account_type"</span><span class="p">:</span> <span class="n">account_type</span><span class="p">},</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="change_user_password">
+<a class="viewcode-back" href="../../grabsomore.html#grabsomore.views.change_user_password">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">change_user_password</span><span class="p">(</span><span class="n">username</span><span class="p">,</span> <span class="n">new_password</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Update and hash the password for a user identified by username.</span>
+
+<span class="sd">    :param str username: Username of the target</span>
+<span class="sd">        :class:`~grabsomore.models.CustomUser`.</span>
+<span class="sd">    :param str new_password: Plaintext password to hash and save.</span>
+<span class="sd">    :return: ``None``.</span>
+<span class="sd">    :rtype: None</span>
+<span class="sd">    """</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="n">CustomUser</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">username</span><span class="o">=</span><span class="n">username</span><span class="p">)</span>
+    <span class="n">user</span><span class="o">.</span><span class="n">set_password</span><span class="p">(</span><span class="n">new_password</span><span class="p">)</span>
+    <span class="n">user</span><span class="o">.</span><span class="n">save</span><span class="p">()</span></div>
+
+
+
+<div class="viewcode-block" id="logout_user">
+<a class="viewcode-back" href="../../grabsomore.html#grabsomore.views.logout_user">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">logout_user</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Log out the currently authenticated user and redirect to the login page.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming HTTP request.</span>
+<span class="sd">    :return: Redirect to ``grabsomore:login``.</span>
+<span class="sd">    :rtype: HttpResponseRedirect</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">logout</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span><span class="n">reverse</span><span class="p">(</span><span class="s2">"grabsomore:login"</span><span class="p">))</span></div>
+
+
+
+<div class="viewcode-block" id="welcome">
+<a class="viewcode-back" href="../../grabsomore.html#grabsomore.views.welcome">[docs]</a>
+<span class="nd">@login_required</span><span class="p">(</span><span class="n">login_url</span><span class="o">=</span><span class="n">reverse_lazy</span><span class="p">(</span><span class="s2">"grabsomore:login"</span><span class="p">))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">welcome</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Render the authenticated user's welcome dashboard.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming authenticated HTTP request.</span>
+<span class="sd">    :return: Rendered ``grabsomore/welcome.html`` template with the user</span>
+<span class="sd">        object and primary group name.</span>
+<span class="sd">    :rtype: HttpResponse</span>
+<span class="sd">    """</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+    <span class="n">user_group</span> <span class="o">=</span> <span class="n">user</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+    <span class="n">group_name</span> <span class="o">=</span> <span class="n">user_group</span><span class="o">.</span><span class="n">name</span> <span class="k">if</span> <span class="n">user_group</span> <span class="k">else</span> <span class="kc">None</span>
+
+    <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+        <span class="n">request</span><span class="p">,</span>
+        <span class="s2">"grabsomore/welcome.html"</span><span class="p">,</span>
+        <span class="p">{</span><span class="s2">"user"</span><span class="p">:</span> <span class="n">user</span><span class="p">,</span> <span class="s2">"user_group"</span><span class="p">:</span> <span class="n">group_name</span><span class="p">},</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="build_email">
+<a class="viewcode-back" href="../../grabsomore.html#grabsomore.views.build_email">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">build_email</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">reset_url</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Build a password reset email message addressed to a user.</span>
+
+<span class="sd">    :param CustomUser user: Recipient :class:`~grabsomore.models.CustomUser`</span>
+<span class="sd">        requesting a password reset.</span>
+<span class="sd">    :param str reset_url: Single-use password reset link to include in the</span>
+<span class="sd">        email body.</span>
+<span class="sd">    :return: Unsent :class:`django.core.mail.EmailMessage` instance.</span>
+<span class="sd">    :rtype: EmailMessage</span>
+<span class="sd">    """</span>
+    <span class="n">subject</span> <span class="o">=</span> <span class="s2">"Password Reset"</span>
+    <span class="n">user_email</span> <span class="o">=</span> <span class="n">user</span><span class="o">.</span><span class="n">email</span>
+    <span class="n">domain_email</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"EMAIL_HOST_USER"</span><span class="p">)</span>
+    <span class="n">body</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"Hi </span><span class="si">{</span><span class="n">user</span><span class="o">.</span><span class="n">username</span><span class="si">}</span><span class="s2">,</span><span class="se">\n</span><span class="s2">Here is your link to "</span>
+        <span class="sa">f</span><span class="s2">"reset your password: </span><span class="si">{</span><span class="n">reset_url</span><span class="si">}</span><span class="s2">"</span>
+    <span class="p">)</span>
+
+    <span class="n">email</span> <span class="o">=</span> <span class="n">EmailMessage</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">domain_email</span><span class="p">,</span> <span class="p">[</span><span class="n">user_email</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">email</span></div>
+
+
+
+<div class="viewcode-block" id="generate_reset_url">
+<a class="viewcode-back" href="../../grabsomore.html#grabsomore.views.generate_reset_url">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">generate_reset_url</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">user</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Generate a single-use password reset URL and store its hashed token.</span>
+
+<span class="sd">    Creates a URL-safe random token, saves its SHA-256 digest in</span>
+<span class="sd">    :class:`~grabsomore.models.ResetToken` with a 5-minute expiration window,</span>
+<span class="sd">    and embeds the raw token in the URL.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming HTTP request used to build the</span>
+<span class="sd">        absolute URL.</span>
+<span class="sd">    :param CustomUser user: :class:`~grabsomore.models.CustomUser` for whom</span>
+<span class="sd">        the reset token is generated.</span>
+<span class="sd">    :return: Full password reset URL containing the raw token.</span>
+<span class="sd">    :rtype: str</span>
+<span class="sd">    """</span>
+
+    <span class="n">token</span> <span class="o">=</span> <span class="n">secrets</span><span class="o">.</span><span class="n">token_urlsafe</span><span class="p">(</span><span class="mi">16</span><span class="p">)</span>
+    <span class="n">expiry_date</span> <span class="o">=</span> <span class="n">timezone</span><span class="o">.</span><span class="n">now</span><span class="p">()</span> <span class="o">+</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">minutes</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+    <span class="n">hashed_token</span> <span class="o">=</span> <span class="n">sha256</span><span class="p">(</span><span class="n">token</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span>
+
+    <span class="c1"># Store the hashed token in the database; send the raw token in the URL</span>
+    <span class="n">ResetToken</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+        <span class="n">user</span><span class="o">=</span><span class="n">user</span><span class="p">,</span>
+        <span class="n">token</span><span class="o">=</span><span class="n">hashed_token</span><span class="p">,</span>
+        <span class="n">expiry_date</span><span class="o">=</span><span class="n">expiry_date</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="n">url</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">build_absolute_uri</span><span class="p">(</span>
+        <span class="n">reverse</span><span class="p">(</span><span class="s2">"grabsomore:password_reset_form"</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">token</span><span class="p">]))</span>
+    <span class="k">return</span> <span class="n">url</span></div>
+
+
+
+<div class="viewcode-block" id="send_password_reset">
+<a class="viewcode-back" href="../../grabsomore.html#grabsomore.views.send_password_reset">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">send_password_reset</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Handle password reset requests and dispatch a reset email via</span>
+<span class="sd">    :func:`build_email` if the user exists.</span>
+
+<span class="sd">    Always renders the confirmation page after submission to prevent account</span>
+<span class="sd">    enumeration.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming HTTP request.</span>
+<span class="sd">    :return: Rendered ``grabsomore/request_password_reset.html`` on ``GET``,</span>
+<span class="sd">        or ``grabsomore/reset_email_sent.html`` on ``POST``.</span>
+<span class="sd">    :rtype: HttpResponse</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">"POST"</span><span class="p">:</span>
+        <span class="n">user_email</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"email"</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">user</span> <span class="o">=</span> <span class="n">CustomUser</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">email</span><span class="o">=</span><span class="n">user_email</span><span class="p">)</span>
+            <span class="n">reset_url</span> <span class="o">=</span> <span class="n">generate_reset_url</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">user</span><span class="p">)</span>
+            <span class="n">email</span> <span class="o">=</span> <span class="n">build_email</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">reset_url</span><span class="p">)</span>
+            <span class="n">email</span><span class="o">.</span><span class="n">send</span><span class="p">()</span>
+
+            <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+                <span class="n">request</span><span class="p">,</span>
+                <span class="s2">"grabsomore/reset_email_sent.html"</span><span class="p">,</span>
+                <span class="p">{</span><span class="s2">"email"</span><span class="p">:</span> <span class="n">user_email</span><span class="p">},</span>
+            <span class="p">)</span>
+
+        <span class="k">except</span> <span class="n">ObjectDoesNotExist</span><span class="p">:</span>
+            <span class="c1"># Render confirmation even if no account matches to prevent email</span>
+            <span class="c1"># enumeration</span>
+            <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+                <span class="n">request</span><span class="p">,</span>
+                <span class="s2">"grabsomore/reset_email_sent.html"</span><span class="p">,</span>
+                <span class="p">{</span><span class="s2">"email"</span><span class="p">:</span> <span class="n">user_email</span><span class="p">},</span>
+            <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">"grabsomore/request_password_reset.html"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="reset_user_password">
+<a class="viewcode-back" href="../../grabsomore.html#grabsomore.views.reset_user_password">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">reset_user_password</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">token</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Validate a password reset token from a link and render the new-password</span>
+<span class="sd">    form.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming HTTP request.</span>
+<span class="sd">    :param str token: Raw reset token extracted from the URL path.</span>
+<span class="sd">    :return: Rendered ``grabsomore/password_reset.html`` if valid, or the</span>
+<span class="sd">        corresponding expired or invalid error template.</span>
+<span class="sd">    :rtype: HttpResponse</span>
+<span class="sd">    """</span>
+    <span class="n">hashed_token</span> <span class="o">=</span> <span class="n">sha256</span><span class="p">(</span><span class="n">token</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">user_token</span> <span class="o">=</span> <span class="n">ResetToken</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">token</span><span class="o">=</span><span class="n">hashed_token</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">user_token</span><span class="o">.</span><span class="n">expiry_date</span> <span class="o">&lt;</span> <span class="n">timezone</span><span class="o">.</span><span class="n">now</span><span class="p">():</span>
+            <span class="n">user_token</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
+            <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">"grabsomore/password_reset_expired.html"</span><span class="p">)</span>
+
+        <span class="c1"># Persist user ID and raw token in session for the form submission step</span>
+        <span class="n">request</span><span class="o">.</span><span class="n">session</span><span class="p">[</span><span class="s2">"user_id"</span><span class="p">]</span> <span class="o">=</span> <span class="n">user_token</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">id</span>
+        <span class="n">request</span><span class="o">.</span><span class="n">session</span><span class="p">[</span><span class="s2">"reset_token"</span><span class="p">]</span> <span class="o">=</span> <span class="n">token</span>
+
+        <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+            <span class="n">request</span><span class="p">,</span>
+            <span class="s2">"grabsomore/password_reset.html"</span><span class="p">,</span>
+            <span class="p">{</span><span class="s2">"token"</span><span class="p">:</span> <span class="n">token</span><span class="p">},</span>
+        <span class="p">)</span>
+
+    <span class="k">except</span> <span class="n">ResetToken</span><span class="o">.</span><span class="n">DoesNotExist</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">"grabsomore/password_reset_invalid.html"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="reset_password">
+<a class="viewcode-back" href="../../grabsomore.html#grabsomore.views.reset_password">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">reset_password</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Process the new-password submission, update the user's password, and</span>
+<span class="sd">    clear the token.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming HTTP request.</span>
+<span class="sd">    :return: Redirect to ``grabsomore:login`` on success or non-``POST``</span>
+<span class="sd">        access, or rendered error templates on validation or token failure.</span>
+<span class="sd">    :rtype: HttpResponse | HttpResponseRedirect</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">"POST"</span><span class="p">:</span>
+        <span class="n">user_id</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"user_id"</span><span class="p">)</span>
+        <span class="n">token</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"reset_token"</span><span class="p">)</span>
+        <span class="n">password</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"password"</span><span class="p">)</span>
+        <span class="n">password_conf</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"password_conf"</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">([</span><span class="n">user_id</span><span class="p">,</span> <span class="n">token</span><span class="p">,</span> <span class="n">password</span><span class="p">,</span> <span class="n">password_conf</span><span class="p">]):</span>
+            <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+                <span class="n">request</span><span class="p">,</span>
+                <span class="s2">"grabsomore/password_reset.html"</span><span class="p">,</span>
+                <span class="p">{</span>
+                    <span class="s2">"error"</span><span class="p">:</span> <span class="s2">"Missing fields or session expired."</span><span class="p">,</span>
+                    <span class="s2">"token"</span><span class="p">:</span> <span class="n">token</span><span class="p">,</span>
+                <span class="p">},</span>
+            <span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">password</span> <span class="o">!=</span> <span class="n">password_conf</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+                <span class="n">request</span><span class="p">,</span>
+                <span class="s2">"grabsomore/password_reset.html"</span><span class="p">,</span>
+                <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="s2">"Passwords do not match."</span><span class="p">,</span> <span class="s2">"token"</span><span class="p">:</span> <span class="n">token</span><span class="p">},</span>
+            <span class="p">)</span>
+
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">user</span> <span class="o">=</span> <span class="n">CustomUser</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">user_id</span><span class="p">)</span>
+            <span class="n">hashed_token</span> <span class="o">=</span> <span class="n">sha256</span><span class="p">(</span><span class="n">token</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span>
+            <span class="n">reset_token</span> <span class="o">=</span> <span class="n">ResetToken</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">token</span><span class="o">=</span><span class="n">hashed_token</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="n">reset_token</span><span class="o">.</span><span class="n">expiry_date</span> <span class="o">&lt;</span> <span class="n">timezone</span><span class="o">.</span><span class="n">now</span><span class="p">():</span>
+                <span class="n">reset_token</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
+                <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+                    <span class="n">request</span><span class="p">,</span> <span class="s2">"grabsomore/password_reset_expired.html"</span>
+                <span class="p">)</span>
+
+            <span class="n">user</span><span class="o">.</span><span class="n">password</span> <span class="o">=</span> <span class="n">make_password</span><span class="p">(</span><span class="n">password</span><span class="p">)</span>
+            <span class="n">user</span><span class="o">.</span><span class="n">save</span><span class="p">()</span>
+
+            <span class="c1"># Invalidate the single-use token and flush session state</span>
+            <span class="n">reset_token</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
+            <span class="n">request</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
+
+            <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span><span class="n">reverse</span><span class="p">(</span><span class="s2">"grabsomore:login"</span><span class="p">))</span>
+
+        <span class="k">except</span> <span class="p">(</span><span class="n">CustomUser</span><span class="o">.</span><span class="n">DoesNotExist</span><span class="p">,</span> <span class="n">ResetToken</span><span class="o">.</span><span class="n">DoesNotExist</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">"grabsomore/password_reset_invalid.html"</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span><span class="n">reverse</span><span class="p">(</span><span class="s2">"grabsomore:login"</span><span class="p">))</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Matthew Flatland.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
