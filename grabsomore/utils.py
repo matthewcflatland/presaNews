@@ -76,8 +76,9 @@ def create_journalist():
     """Retrieve or create the Journalist group with CRUD permissions for
     articles and newsletters.
 
-    Returns:
-        Group: The ``"Journalist"`` Django Group instance.
+    :return: The ``"Journalist"`` :class:`~django.contrib.auth.models.Group`
+        instance.
+    :rtype: Group
     """
     return _get_or_create_group(
         name="Journalist",
