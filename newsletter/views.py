@@ -918,7 +918,8 @@ def add_article(request, newsletter_id):
     if user.has_perms(["newsletter.change_newsletter"]):
         try:
             newsletter = Newsletter.objects.get(id=newsletter_id)
-            articles = list(newsletter.articles.all())
+            # Exclude articles already attached to the newsletter
+            all_articles = Article.objects.exclude(articles=newsletter)
         except Newsletter.DoesNotExist:
             error = "The newsletter does not exist."
             messages.error(request, error)
@@ -930,13 +931,6 @@ def add_article(request, newsletter_id):
             newsletter.articles.add(*new_articles)
 
             return redirect(reverse("newsletter:list_newsletters"))
-
-        # Exclude articles already attached to the newsletter
-        if articles is None:
-            pass
-        else:
-            article_ids = [article.id for article in articles]
-            all_articles = Article.objects.exclude(pk__in=article_ids)
 
         return render(
             request,
