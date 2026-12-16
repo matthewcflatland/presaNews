@@ -211,12 +211,10 @@ def logout_user(request):
 def welcome(request):
     """Render the authenticated user's welcome dashboard.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-
-    Returns:
-        HttpResponse: Rendered ``grabsomore/welcome.html`` template with the
-            user object and primary group name.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :return: Rendered ``grabsomore/welcome.html`` template with the user
+        object and primary group name.
+    :rtype: HttpResponse
     """
     user = request.user
     user_group = user.groups.first()
