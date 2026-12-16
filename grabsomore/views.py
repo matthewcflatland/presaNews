@@ -281,18 +281,16 @@ def generate_reset_url(request, user):
 
 
 def send_password_reset(request):
-    """Handle password reset requests and dispatch a reset email if the user
-    exists.
+    """Handle password reset requests and dispatch a reset email via
+    :func:`build_email` if the user exists.
 
     Always renders the confirmation page after submission to prevent account
     enumeration.
 
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-
-    Returns:
-        HttpResponse: Rendered ``grabsomore/request_password_reset.html`` on
-            GET, or ``grabsomore/reset_email_sent.html`` on POST.
+    :param HttpRequest request: Incoming HTTP request.
+    :return: Rendered ``grabsomore/request_password_reset.html`` on ``GET``,
+        or ``grabsomore/reset_email_sent.html`` on ``POST``.
+    :rtype: HttpResponse
     """
     if request.method == "POST":
         user_email = request.POST.get("email")
