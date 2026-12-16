@@ -37,13 +37,11 @@ from .utils import (
 def api_approved(request):
     """Handle API requests to confirm approval of an article.
 
-    Args:
-        request (Request): DRF request containing ``article_id`` in its data
-            payload, authenticated via token by an Editor user.
-
-    Returns:
-        Response: HTTP 201 on success, 403 if the user is not an Editor,
-            404 if the article does not exist, or 405 for unsupported methods.
+    :param Request request: DRF request containing ``article_id`` in its data
+        payload, authenticated via token by an Editor user.
+    :return: HTTP 201 on success, 403 if the user is not an Editor, 404 if
+        the article does not exist, or 405 for unsupported methods.
+    :rtype: Response
     """
     if request.method == "POST":
         user = request.user
