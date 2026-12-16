@@ -34,12 +34,12 @@
         <a href="{% url 'newsletter:list_newsletters' %}">
             <button>📋 View all Newsletters</button>
         </a>
-        {% if user_group == "Reader" %}
+        {% if user.role == "Reader" %}
         <a href="{% url 'newsletter:view_subscriptions' %}">
             <button>📋 View my Subscriptions</button>
         </a>
         {% endif %}
-        {% if user_group == "Editor" %}
+        {% if user.role == "Editor" %}
         <a href="{% url 'newsletter:list_publishers' %}">
             <button>➕ View Publishers</button>
         </a>

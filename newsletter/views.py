@@ -34,9 +34,7 @@ def api_approved(request):
     """API endpoint for approving articles"""
     if request.method == "POST":
         user = request.user
-        user_group = user.groups.first()
-        group_name = user_group.name if user_group else None
-        if group_name == "Editor":
+        if user.role == "Editor":
             article_id = request.data.get("article_id")
             try:
                 article = Article.objects.get(id=article_id)
@@ -73,7 +71,6 @@ def api_view_subscriptions(request):
     # gets a query of users subscriptions
     journalists = user.journalist_subscriptions.all()
     publishers = user.publisher_subscriptions.all()
-    articles = []
 
     articles = Article.objects.filter(
         Q(author__in=journalists) |
@@ -278,7 +275,6 @@ def view_subscriptions(request):
     # creates lists of user's subscriptions
     journalists = user.journalist_subscriptions.all()
     publishers = user.publisher_subscriptions.all()
-    articles = []
 
     articles = (
             Article.objects.select_related(
@@ -302,9 +298,7 @@ def view_subscriptions(request):
 def subscribe_journalist(request, article_id):
     """subscribes to journalist"""
     user = request.user
-    user_group = user.groups.first()
-    group_name = user_group.name if user_group else None
-    if group_name == "Reader":
+    if user.role == "Reader":
         try:
             article = Article.objects.select_related(
                 'author'
@@ -329,9 +323,7 @@ def subscribe_journalist(request, article_id):
 def subscribe_publisher(request, article_id):
     """subscribes to publisher"""
     user = request.user
-    user_group = user.groups.first()
-    group_name = user_group.name if user_group else None
-    if group_name == "Reader":
+    if user.role == "Reader":
         try:
             article = Article.objects.select_related(
                 'publisher'
@@ -438,8 +430,6 @@ def delete_article(request, article_id):
 def edit_article(request, article_id):
     """Renders edit article page with article information"""
     user = request.user
-    user_group = user.groups.first()
-    group_name = user_group.name if user_group else None
 
     # checks if user has permission to edit articles
     if user.has_perms(["newsletter.change_article"]):
@@ -489,7 +479,6 @@ def edit_article(request, article_id):
             request, "newsletter/edit_article.html",
             {
                 "article": article,
-                "user_group": group_name,
                 "publishers": publishers
             }
         )
@@ -503,8 +492,6 @@ def edit_article(request, article_id):
 def list_articles(request):
     """Renders list of all articles on the page"""
     user = request.user
-    user_group = user.groups.first()
-    group_name = user_group.name if user_group else None
 
     # checks if user has permission to view articles
     if user.has_perms(["newsletter.view_article"]):
@@ -515,7 +502,7 @@ def list_articles(request):
             edit_perm = True
 
             # checks if user is a Journalist
-            if group_name == "Journalist":
+            if user.role == "Journalist":
                 articles = Article.objects.select_related(
                     "author", "publisher"
                     ).filter(author=user)
@@ -540,8 +527,7 @@ def list_articles(request):
             request, "newsletter/list_articles.html", {
                 "articles": articles,
                 "edit_perm": edit_perm,
-                "create_perm": create_perm,
-                "user_group": group_name}
+                "create_perm": create_perm}
         )
     else:
         return render(
@@ -555,8 +541,6 @@ def list_articles(request):
 def display_article(request, article_id):
     """Renders a requested article page with article information"""
     user = request.user
-    user_group = user.groups.first()
-    group_name = user_group.name if user_group else None
 
     try:
         article = Article.objects.select_related(
@@ -567,7 +551,7 @@ def display_article(request, article_id):
         error = "Article not found."
         messages.error(request, error)
         return redirect("newsletter:list_articles")
-    if group_name == "Reader":
+    if user.role == "Reader":
         if article.approved:
             return render(
                 request, "newsletter/article.html", {"article": article}
@@ -977,10 +961,7 @@ def add_users(request, publisher_id):
 
         if request.method == "POST":
             temp_users = request.POST.getlist("users")
-            new_users = []
-            for user_id in temp_users:
-                temp_user = CustomUser.objects.get(id=user_id)
-                new_users.append(temp_user)
+            new_users = CustomUser.objects.filter(pk__in=temp_users)
 
             for user in new_users:
                 if publisher in user.publisher.all():
@@ -992,15 +973,13 @@ def add_users(request, publisher_id):
             return redirect(reverse("newsletter:list_publishers"))
 
         # Show form when page is first loaded (GET request)
-        if users is None:
-            pass
-        else:
-            return render(
-                request,
-                "newsletter/add_users.html",
-                {"publisher": publisher,
-                 "all_users": users}
-            )
+
+        return render(
+            request,
+            "newsletter/add_users.html",
+            {"publisher": publisher,
+                "all_users": users}
+        )
 
     else:
         error = "You do not have permission to edit publishers."

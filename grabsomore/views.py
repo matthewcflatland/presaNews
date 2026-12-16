@@ -69,9 +69,8 @@ def login_user(request):
 
             # Set the session to expire on 30 days from now (so user stays
             # logged in until then)
-            now = timezone.now()
-            exp_date = now + timedelta(days=30)
-            expiry_seconds = int((exp_date - now).total_seconds())
+            # 30 days x 24hrs x 60min x 60seconds = total seconds
+            expiry_seconds = 30 * 24 * 60 * 60
             if expiry_seconds > 0:
                 request.session.set_expiry(
                     expiry_seconds
