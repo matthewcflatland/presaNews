@@ -55,7 +55,8 @@ def api_approved(request):
                     data="Article not found",
                     status=status.HTTP_404_NOT_FOUND,
                 )
-
+            article.approved = True
+            article.approved_date = timezone.now()
             article.save()
             return Response(
                 data="Article approved.",
