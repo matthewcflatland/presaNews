@@ -184,12 +184,11 @@ def register_user(request):
 def change_user_password(username, new_password):
     """Update and hash the password for a user identified by username.
 
-    Args:
-        username (str): The username of the target ``CustomUser``.
-        new_password (str): The plaintext password to hash and save.
-
-    Returns:
-        None
+    :param str username: Username of the target
+        :class:`~grabsomore.models.CustomUser`.
+    :param str new_password: Plaintext password to hash and save.
+    :return: ``None``.
+    :rtype: None
     """
     user = CustomUser.objects.get(username=username)
     user.set_password(new_password)
