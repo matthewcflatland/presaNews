@@ -32,12 +32,10 @@ def login_user(request):
     On successful authentication, establishes a 30-day session and stores the
     user's ID and username in the session dictionary.
 
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Redirect to the welcome page on
-            success, or rendered ``grabsomore/login.html`` template.
+    :param HttpRequest request: Incoming HTTP request.
+    :return: Redirect to the welcome page on success, or rendered
+        ``grabsomore/login.html`` template.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     if request.method == "POST":
         username = request.POST.get("username")
