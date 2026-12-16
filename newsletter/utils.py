@@ -40,16 +40,15 @@ def build_email(url, users, article):
 
 
 def get_publisher(pub_id):
-    """Retrieve a Publisher instance by its primary key.
+    """Retrieve a :class:`Publisher` instance by its primary key.
 
-    Args:
-        pub_id (int | str | None): The ID of the publisher to look up, or
-            ``"none"`` if no publisher is associated.
-
-    Returns:
-        Publisher | None: The matching Publisher instance, or ``None`` if
-            ``pub_id`` is ``"none"`` or no matching record exists.
+    :param int | str | None pub_id: Primary key of the publisher to look up,
+        or ``"none"`` when no publisher is associated.
+    :return: Matching :class:`Publisher` instance, or ``None`` if ``pub_id``
+        is ``"none"`` or no matching record exists.
+    :rtype: Publisher | None
     """
+    
     if pub_id == "none":
         return None
     try:
