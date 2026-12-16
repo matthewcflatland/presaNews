@@ -89,17 +89,17 @@ def account_selector(request):
 def register_user(request):
     """Handle new user registration, role assignment, and automatic login.
 
-    Creates a ``CustomUser``, generates an API auth token, assigns the user
-    to the permission group matching ``account_type`` (Reader, Editor, or
-    Journalist), and clears subscription fields for non-Reader accounts.
+    Creates a :class:`~grabsomore.models.CustomUser`, generates an API auth
+    token, assigns the user to the permission group matching ``account_type``
+    (Reader, Editor, or Journalist) via :func:`create_reader`,
+    :func:`create_editor`, or :func:`create_journalist`, and clears
+    subscription fields for non-Reader accounts.
 
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Redirect to the welcome page on
-            successful registration, or rendered registration/account-type
-            templates on GET or validation failure.
+    :param HttpRequest request: Incoming HTTP request.
+    :return: Redirect to the welcome page on successful registration, or
+        rendered registration or account-type templates on ``GET`` or
+        validation failure.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     account_type = "default"
     if request.method == "POST":
