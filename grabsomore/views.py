@@ -32,12 +32,10 @@ def login_user(request):
     On successful authentication, establishes a 30-day session and stores the
     user's ID and username in the session dictionary.
 
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Redirect to the welcome page on
-            success, or rendered ``grabsomore/login.html`` template.
+    :param HttpRequest request: Incoming HTTP request.
+    :return: Redirect to the welcome page on success, or rendered
+        ``grabsomore/login.html`` template.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     if request.method == "POST":
         username = request.POST.get("username")
@@ -70,13 +68,11 @@ def login_user(request):
 def account_selector(request):
     """Render the account-type selection step prior to user registration.
 
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-
-    Returns:
-        HttpResponse: Rendered ``grabsomore/account_type.html`` on GET, or
-            ``grabsomore/register.html`` pre-populated with ``account_type``
-            on POST.
+    :param HttpRequest request: Incoming HTTP request.
+    :return: Rendered ``grabsomore/account_type.html`` on ``GET``, or
+        ``grabsomore/register.html`` pre-populated with ``account_type`` on
+        ``POST``.
+    :rtype: HttpResponse
     """
     if request.method == "POST":
         account_type = request.POST.get("account_type")
@@ -93,17 +89,17 @@ def account_selector(request):
 def register_user(request):
     """Handle new user registration, role assignment, and automatic login.
 
-    Creates a ``CustomUser``, generates an API auth token, assigns the user
-    to the permission group matching ``account_type`` (Reader, Editor, or
-    Journalist), and clears subscription fields for non-Reader accounts.
+    Creates a :class:`~grabsomore.models.CustomUser`, generates an API auth
+    token, assigns the user to the permission group matching ``account_type``
+    (Reader, Editor, or Journalist) via :func:`create_reader`,
+    :func:`create_editor`, or :func:`create_journalist`, and clears
+    subscription fields for non-Reader accounts.
 
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Redirect to the welcome page on
-            successful registration, or rendered registration/account-type
-            templates on GET or validation failure.
+    :param HttpRequest request: Incoming HTTP request.
+    :return: Redirect to the welcome page on successful registration, or
+        rendered registration or account-type templates on ``GET`` or
+        validation failure.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     account_type = "default"
     if request.method == "POST":
@@ -188,12 +184,11 @@ def register_user(request):
 def change_user_password(username, new_password):
     """Update and hash the password for a user identified by username.
 
-    Args:
-        username (str): The username of the target ``CustomUser``.
-        new_password (str): The plaintext password to hash and save.
-
-    Returns:
-        None
+    :param str username: Username of the target
+        :class:`~grabsomore.models.CustomUser`.
+    :param str new_password: Plaintext password to hash and save.
+    :return: ``None``.
+    :rtype: None
     """
     user = CustomUser.objects.get(username=username)
     user.set_password(new_password)
@@ -203,12 +198,9 @@ def change_user_password(username, new_password):
 def logout_user(request):
     """Log out the currently authenticated user and redirect to the login page.
 
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-
-    Returns:
-        HttpResponseRedirect | None: Redirect to ``grabsomore:login`` if a
-            user object is present on the request.
+    :param HttpRequest request: Incoming HTTP request.
+    :return: Redirect to ``grabsomore:login``.
+    :rtype: HttpResponseRedirect
     """
     if request.user is not None:
         logout(request)
@@ -219,12 +211,10 @@ def logout_user(request):
 def welcome(request):
     """Render the authenticated user's welcome dashboard.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-
-    Returns:
-        HttpResponse: Rendered ``grabsomore/welcome.html`` template with the
-            user object and primary group name.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :return: Rendered ``grabsomore/welcome.html`` template with the user
+        object and primary group name.
+    :rtype: HttpResponse
     """
     user = request.user
     user_group = user.groups.first()
@@ -240,13 +230,12 @@ def welcome(request):
 def build_email(user, reset_url):
     """Build a password reset email message addressed to a user.
 
-    Args:
-        user (CustomUser): The recipient user requesting a password reset.
-        reset_url (str): The single-use password reset link to include in the
-            email body.
-
-    Returns:
-        EmailMessage: An unsent Django EmailMessage instance.
+    :param CustomUser user: Recipient :class:`~grabsomore.models.CustomUser`
+        requesting a password reset.
+    :param str reset_url: Single-use password reset link to include in the
+        email body.
+    :return: Unsent :class:`django.core.mail.EmailMessage` instance.
+    :rtype: EmailMessage
     """
     subject = "Password Reset"
     user_email = user.email
@@ -263,14 +252,16 @@ def build_email(user, reset_url):
 def generate_reset_url(request, user):
     """Generate a single-use password reset URL and store its hashed token.
 
-    Creates a URL-safe random token, saves its SHA-1 digest in ``ResetToken``
-    with a 5-minute expiration window, and embeds the raw token in the URL.
+    Creates a URL-safe random token, saves its SHA-256 digest in
+    :class:`~grabsomore.models.ResetToken` with a 5-minute expiration window,
+    and embeds the raw token in the URL.
 
-    Args:
-        user (CustomUser): The user for whom the reset token is generated.
-
-    Returns:
-        str: The full password reset URL containing the raw token.
+    :param HttpRequest request: Incoming HTTP request used to build the
+        absolute URL.
+    :param CustomUser user: :class:`~grabsomore.models.CustomUser` for whom
+        the reset token is generated.
+    :return: Full password reset URL containing the raw token.
+    :rtype: str
     """
 
     token = secrets.token_urlsafe(16)
@@ -290,18 +281,16 @@ def generate_reset_url(request, user):
 
 
 def send_password_reset(request):
-    """Handle password reset requests and dispatch a reset email if the user
-    exists.
+    """Handle password reset requests and dispatch a reset email via
+    :func:`build_email` if the user exists.
 
     Always renders the confirmation page after submission to prevent account
     enumeration.
 
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-
-    Returns:
-        HttpResponse: Rendered ``grabsomore/request_password_reset.html`` on
-            GET, or ``grabsomore/reset_email_sent.html`` on POST.
+    :param HttpRequest request: Incoming HTTP request.
+    :return: Rendered ``grabsomore/request_password_reset.html`` on ``GET``,
+        or ``grabsomore/reset_email_sent.html`` on ``POST``.
+    :rtype: HttpResponse
     """
     if request.method == "POST":
         user_email = request.POST.get("email")
@@ -333,13 +322,11 @@ def reset_user_password(request, token):
     """Validate a password reset token from a link and render the new-password
     form.
 
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-        token (str): The raw reset token extracted from the URL path.
-
-    Returns:
-        HttpResponse: Rendered ``grabsomore/password_reset.html`` if valid,
-            or the corresponding expired/invalid error template.
+    :param HttpRequest request: Incoming HTTP request.
+    :param str token: Raw reset token extracted from the URL path.
+    :return: Rendered ``grabsomore/password_reset.html`` if valid, or the
+        corresponding expired or invalid error template.
+    :rtype: HttpResponse
     """
     hashed_token = sha256(token.encode()).hexdigest()
 
@@ -368,13 +355,10 @@ def reset_password(request):
     """Process the new-password submission, update the user's password, and
     clear the token.
 
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Redirect to ``grabsomore:login``
-            on success or non-POST access, or rendered error templates on
-            validation/token failure.
+    :param HttpRequest request: Incoming HTTP request.
+    :return: Redirect to ``grabsomore:login`` on success or non-``POST``
+        access, or rendered error templates on validation or token failure.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     if request.method == "POST":
         user_id = request.session.get("user_id")

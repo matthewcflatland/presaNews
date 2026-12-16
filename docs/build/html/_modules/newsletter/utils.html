@@ -1,0 +1,266 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>newsletter.utils &mdash; presaNews 00.00.01 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=d7bb8d4d"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            presaNews
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../modules.html">PresaNews</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">presaNews</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">newsletter.utils</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for newsletter.utils</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Utility functions for the newsletter application."""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.core.mail</span><span class="w"> </span><span class="kn">import</span> <span class="n">EmailMessage</span><span class="p">,</span> <span class="n">get_connection</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.db.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Q</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.urls</span><span class="w"> </span><span class="kn">import</span> <span class="n">reverse</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">timezone</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">rest_framework.authtoken.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Token</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">grabsomore.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">CustomUser</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Publisher</span>
+
+
+<div class="viewcode-block" id="build_email">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.utils.build_email">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">build_email</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">users</span><span class="p">,</span> <span class="n">article</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Build notification email messages for users subscribed to a new article.</span>
+
+<span class="sd">    :param str url: Absolute URL pointing to the newly approved article.</span>
+<span class="sd">    :param QuerySet[CustomUser] | Iterable[CustomUser] users: Recipient users</span>
+<span class="sd">        who should receive the notification.</span>
+<span class="sd">    :param Article article: Newly approved :class:`Article` instance being</span>
+<span class="sd">        announced.</span>
+<span class="sd">    :return: List of unsent :class:`django.core.mail.EmailMessage` instances</span>
+<span class="sd">        ready to be dispatched.</span>
+<span class="sd">    :rtype: list[EmailMessage]</span>
+<span class="sd">    """</span>
+    <span class="n">emails</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">user</span> <span class="ow">in</span> <span class="n">users</span><span class="p">:</span>
+        <span class="n">subject</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"New article from subscriptions: </span><span class="si">{</span><span class="n">article</span><span class="o">.</span><span class="n">title</span><span class="si">}</span><span class="s2">"</span>
+        <span class="n">body</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Hello </span><span class="si">{</span><span class="n">user</span><span class="o">.</span><span class="n">username</span><span class="si">}</span><span class="s2">,</span><span class="se">\n\n</span><span class="s2">"</span>
+            <span class="s2">"There is a new article from your subscriptions:</span><span class="se">\n\n</span><span class="s2">"</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">url</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+
+        <span class="c1"># Create the email object addressed to the subscriber</span>
+        <span class="n">email</span> <span class="o">=</span> <span class="n">EmailMessage</span><span class="p">(</span><span class="n">subject</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="p">[</span><span class="n">user</span><span class="o">.</span><span class="n">email</span><span class="p">])</span>
+        <span class="n">emails</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">email</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">emails</span></div>
+
+
+
+<div class="viewcode-block" id="get_publisher">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.utils.get_publisher">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_publisher</span><span class="p">(</span><span class="n">pub_id</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Retrieve a :class:`Publisher` instance by its primary key.</span>
+
+<span class="sd">    :param int | str | None pub_id: Primary key of the publisher to look up,</span>
+<span class="sd">        or ``"none"`` when no publisher is associated.</span>
+<span class="sd">    :return: Matching :class:`Publisher` instance, or ``None`` if ``pub_id``</span>
+<span class="sd">        is ``"none"`` or no matching record exists.</span>
+<span class="sd">    :rtype: Publisher | None</span>
+<span class="sd">    """</span>
+
+    <span class="k">if</span> <span class="n">pub_id</span> <span class="o">==</span> <span class="s2">"none"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">Publisher</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">pub_id</span><span class="p">)</span>
+    <span class="k">except</span> <span class="n">Publisher</span><span class="o">.</span><span class="n">DoesNotExist</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+
+
+
+<div class="viewcode-block" id="check_can_edit">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.utils.check_can_edit">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">check_can_edit</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">article</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Check whether a user has permission to edit or delete an article or</span>
+<span class="sd">    newsletter.</span>
+
+<span class="sd">    Editors can edit any item, while Journalists can only edit items they</span>
+<span class="sd">    authored.</span>
+
+<span class="sd">    :param CustomUser user: User attempting the edit or delete action.</span>
+<span class="sd">    :param Article | Newsletter article: Object with an ``author`` attribute</span>
+<span class="sd">        to check ownership against.</span>
+<span class="sd">    :return: ``True`` if the user is allowed to edit the object, ``False``</span>
+<span class="sd">        otherwise.</span>
+<span class="sd">    :rtype: bool</span>
+<span class="sd">    """</span>
+
+    <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">role</span> <span class="o">==</span> <span class="s2">"Editor"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">role</span> <span class="o">==</span> <span class="s2">"Journalist"</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">article</span><span class="o">.</span><span class="n">author</span> <span class="o">==</span> <span class="n">user</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">return</span> <span class="kc">False</span></div>
+
+
+
+<div class="viewcode-block" id="check_can_approve">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.utils.check_can_approve">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">check_can_approve</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">article</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Check whether a user can approve an unapproved article.</span>
+
+<span class="sd">    :param CustomUser user: User attempting to approve the article.</span>
+<span class="sd">    :param Article article: :class:`Article` instance being checked.</span>
+<span class="sd">    :return: ``True`` if the user has the ``"Editor"`` role and the article</span>
+<span class="sd">        is not yet approved, ``False`` otherwise.</span>
+<span class="sd">    :rtype: bool</span>
+<span class="sd">    """</span>
+
+    <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">role</span> <span class="o">==</span> <span class="s2">"Editor"</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">article</span><span class="o">.</span><span class="n">approved</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">return</span> <span class="kc">False</span></div>
+
+
+
+<div class="viewcode-block" id="approve_article">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.utils.approve_article">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">approve_article</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">article</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Approve an article, notify subscribers via email, and ping the approval</span>
+<span class="sd">    API.</span>
+
+<span class="sd">    Marks the article as approved with the current timestamp, sends email</span>
+<span class="sd">    notifications via :func:`build_email` to all users subscribed to the</span>
+<span class="sd">    article's author or publisher, and sends an authenticated POST request to</span>
+<span class="sd">    ``/api/approved``.</span>
+
+<span class="sd">    :param HttpRequest request: Current HTTP request containing the approving</span>
+<span class="sd">        user.</span>
+<span class="sd">    :param Article article: :class:`Article` instance to approve.</span>
+<span class="sd">    :return: Error message string if token lookup fails or the API request</span>
+<span class="sd">        times out; otherwise ``None``.</span>
+<span class="sd">    :rtype: str | None</span>
+<span class="sd">    """</span>
+    <span class="c1"># Mark the article as approved and record the approval timestamp</span>
+    <span class="n">article</span><span class="o">.</span><span class="n">approved</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">article</span><span class="o">.</span><span class="n">approved_date</span> <span class="o">=</span> <span class="n">timezone</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+    <span class="n">article</span><span class="o">.</span><span class="n">save</span><span class="p">()</span>
+
+    <span class="c1"># Query all users subscribed to the article's journalist or publisher</span>
+    <span class="k">if</span> <span class="n">article</span><span class="o">.</span><span class="n">publisher</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">users</span> <span class="o">=</span> <span class="n">CustomUser</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+            <span class="n">journalist_subscriptions</span><span class="o">=</span><span class="n">article</span><span class="o">.</span><span class="n">author</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">users</span> <span class="o">=</span> <span class="n">CustomUser</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+            <span class="n">Q</span><span class="p">(</span><span class="n">journalist_subscriptions</span><span class="o">=</span><span class="n">article</span><span class="o">.</span><span class="n">author</span><span class="p">)</span>
+            <span class="o">|</span> <span class="n">Q</span><span class="p">(</span><span class="n">publisher_subscriptions</span><span class="o">=</span><span class="n">article</span><span class="o">.</span><span class="n">publisher</span><span class="p">)</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">distinct</span><span class="p">()</span>
+
+    <span class="c1"># Send notification emails to all matched subscribers</span>
+    <span class="n">url</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">build_absolute_uri</span><span class="p">(</span>
+        <span class="n">reverse</span><span class="p">(</span><span class="s2">"newsletter:article"</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">article</span><span class="o">.</span><span class="n">id</span><span class="p">])</span>
+    <span class="p">)</span>
+    <span class="n">emails</span> <span class="o">=</span> <span class="n">build_email</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">users</span><span class="p">,</span> <span class="n">article</span><span class="p">)</span>
+    <span class="n">get_connection</span><span class="p">()</span><span class="o">.</span><span class="n">send_messages</span><span class="p">(</span><span class="n">emails</span><span class="p">)</span>
+
+    <span class="c1"># Notify the internal approval API endpoint</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+        <span class="n">token</span> <span class="o">=</span> <span class="n">Token</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">user</span><span class="o">=</span><span class="n">user</span><span class="p">)</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"article_id"</span><span class="p">:</span> <span class="n">article</span><span class="o">.</span><span class="n">id</span><span class="p">}</span>
+        <span class="n">target_url</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">build_absolute_uri</span><span class="p">(</span><span class="n">reverse</span><span class="p">(</span><span class="s2">"api_approved"</span><span class="p">))</span>
+        <span class="n">header</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"Authorization"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"token </span><span class="si">{</span><span class="n">token</span><span class="si">}</span><span class="s2">"</span><span class="p">}</span>
+        <span class="n">requests</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="n">target_url</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="n">data</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="n">header</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+    <span class="k">except</span> <span class="n">Token</span><span class="o">.</span><span class="n">DoesNotExist</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"Error: Invalid token. Please log in again."</span>
+    <span class="k">except</span> <span class="n">requests</span><span class="o">.</span><span class="n">exceptions</span><span class="o">.</span><span class="n">Timeout</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"Error: Request timed out. Please try again later."</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Matthew Flatland.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
