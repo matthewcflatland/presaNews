@@ -977,10 +977,10 @@ def create_publisher(request):
                 return redirect("newsletter:create_publisher")
             try:
                 with transaction.atomic():
-                    Publisher.objects.get_or_create(
+                    Publisher.objects.create(
                         name=name,
                         creator=current_user,
-                    )[0]
+                    )
                     current_user.publisher.add(
                         Publisher.objects.get(name=name)
                     )
