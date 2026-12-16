@@ -259,7 +259,7 @@ def build_email(user, reset_url):
     return email
 
 
-def generate_reset_url(user):
+def generate_reset_url(request, user):
     """Generate a single-use password reset URL and store its hashed token.
 
     Creates a URL-safe random token, saves its SHA-1 digest in ``ResetToken``
@@ -271,9 +271,6 @@ def generate_reset_url(user):
     Returns:
         str: The full password reset URL containing the raw token.
     """
-    domain = "http://127.0.0.1:8000/"
-    app_name = "grabsomore"
-    url = f"{domain}{app_name}/reset/"
 
     token = secrets.token_urlsafe(16)
     expiry_date = timezone.now() + timedelta(minutes=5)
@@ -285,7 +282,9 @@ def generate_reset_url(user):
         token=hashed_token,
         expiry_date=expiry_date,
     )
-    url += f"{token}/"
+
+    url = request.build_absolute_uri(
+        reverse("grabsomore:reset_password_form", args=[token]))
     return url
 
 
