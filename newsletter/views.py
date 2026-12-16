@@ -364,14 +364,11 @@ def subscribe_publisher(request, article_id):
     """Subscribe a Reader user to the publisher associated with a given
     article.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-        article_id (int): Primary key of the article whose publisher will be
-            subscribed to.
-
-    Returns:
-        HttpResponseRedirect: Redirect to the article list with a success or
-            error flash message.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :param int article_id: Primary key of the :class:`Article` whose
+        :class:`Publisher` will be subscribed to.
+    :return: Redirect to the article list with a success or error message.
+    :rtype: HttpResponseRedirect
     """
     user = request.user
     if user.role == "Reader":
