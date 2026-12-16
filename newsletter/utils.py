@@ -14,14 +14,14 @@ from .models import Publisher
 def build_email(url, users, article):
     """Build notification email messages for users subscribed to a new article.
 
-    Args:
-        users (QuerySet[CustomUser] | Iterable[CustomUser]): The recipient
-            users who should receive the notification.
-        article (Article): The newly approved article being announced.
-
-    Returns:
-        list[EmailMessage]: A list of unsent Django EmailMessage instances
-            ready to be dispatched.
+    :param str url: Absolute URL pointing to the newly approved article.
+    :param QuerySet[CustomUser] | Iterable[CustomUser] users: Recipient users
+        who should receive the notification.
+    :param Article article: Newly approved :class:`Article` instance being
+        announced.
+    :return: List of unsent :class:`django.core.mail.EmailMessage` instances
+        ready to be dispatched.
+    :rtype: list[EmailMessage]
     """
     emails = []
     for user in users:
