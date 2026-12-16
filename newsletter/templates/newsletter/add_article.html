@@ -1,5 +1,5 @@
 <!-- newsletter/templates/newsletter/add_article.html --> 
-{% extends 'base.html' %} 
+{% extends 'newsletter/base.html' %} 
 {% block title %} 
   Add Newsletter Articles
 {% endblock %}
@@ -47,5 +47,9 @@
     {% else %}
         <p>No Articles available.</p>
     {% endif %}
+    <div class="menu"> 
+    <br>
+    <a href="{% url 'newsletter:list_newsletters' %}" class="btn">📋 Back to Newsletters</a>
+  </div>
 {% endblock %} 
 

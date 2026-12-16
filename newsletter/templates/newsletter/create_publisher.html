@@ -1,5 +1,5 @@
 <!-- newsletter/templates/newsletter/create_publisher.html --> 
-{% extends 'base.html' %} 
+{% extends 'newsletter/base.html' %}
 {% block title %} 
   Create Publisher 
 {% endblock %}
@@ -22,5 +22,8 @@
     <br>
     <button type="submit">Save</button>
 </form>
-
+  <div class="menu"> 
+    <br>
+    <a href="{% url 'newsletter:list_publishers' %}" class="btn">📋 Back to Publishers</a>
+  </div>
 {% endblock %} 

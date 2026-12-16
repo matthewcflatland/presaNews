@@ -266,12 +266,18 @@ form {
   margin: 0 auto;
 }
 
+/* Spacing between stacked form controls on standalone pages */
+body:not(:has(main)) form {
+  gap: 0.75rem;
+}
+
 /* Keep forms inside tables or menus inline/structured */
 table form,
 .menu form {
   display: inline-block;
   width: auto;
   margin: 0;
+  gap: 0;
 }
 
 /* Form Tables (Key-Value layout for create/edit) */
@@ -291,7 +297,7 @@ label {
   display: inline-block;
   font-weight: 600;
   font-size: 0.9rem;
-  margin-bottom: 0.35rem;
+  margin-bottom: 0.15rem;
   text-align: center;
 }
 
@@ -425,7 +431,7 @@ form[action*="delete"] button:hover {
 }
 
 /* ==========================================================================
-   LINKS
+   LINKS & AUTH HELPERS
    ========================================================================== */
 a {
   color: var(--primary-color);
@@ -437,6 +443,26 @@ a {
 a:hover {
   color: var(--accent-color);
   text-decoration: underline;
+}
+
+.error-message {
+  color: var(--error-color);
+  font-weight: 500;
+  margin-top: 1rem;
+  margin-bottom: 0;
+}
+
+.auth-link {
+  margin-top: 0.75rem;
+  margin-bottom: 0;
+}
+
+.auth-register {
+  margin-top: 1.25rem;
+}
+
+.auth-register > p {
+  margin-bottom: 0.5rem;
 }
 
 /* ==========================================================================
