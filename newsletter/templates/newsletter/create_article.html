@@ -1,5 +1,5 @@
 <!-- newsletter/templates/newsletter/create_article.html --> 
-{% extends 'base.html' %} 
+{% extends 'newsletter/base.html' %}
 {% block title %} 
   Create Article 
 {% endblock %}
@@ -39,5 +39,8 @@
       <br>
       <button type="submit">Save</button>
   </form>
-
+  <div class="menu"> 
+    <br>
+    <a href="{% url 'newsletter:list_articles' %}" class="btn">📋 Back to Articles</a>
+  </div>
 {% endblock %} 

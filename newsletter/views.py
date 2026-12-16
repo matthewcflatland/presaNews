@@ -929,7 +929,8 @@ def add_article(request, newsletter_id):
         try:
             newsletter = Newsletter.objects.get(id=newsletter_id)
             # Exclude articles already attached to the newsletter
-            all_articles = Article.objects.exclude(articles=newsletter)
+            all_articles = Article.objects.exclude(
+                id__in=newsletter.articles.values_list("id", flat=True))
         except Newsletter.DoesNotExist:
             error = "The newsletter does not exist."
             messages.error(request, error)

@@ -1,5 +1,5 @@
 <!-- newsletter/templates/newsletter/add_users.html --> 
-{% extends 'base.html' %} 
+{% extends 'newsletter/base.html' %}
 {% block title %} 
   Add Publisher Users
 {% endblock %}
@@ -37,5 +37,9 @@
     {% else %}
         <p>No Users available.</p>
     {% endif %}
+    <div class="menu"> 
+    <br>
+    <a href="{% url 'newsletter:list_publishers' %}" class="btn">📋 Back to Publishers</a>
+  </div>
 {% endblock %} 
 
