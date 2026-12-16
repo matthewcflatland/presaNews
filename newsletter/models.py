@@ -20,6 +20,11 @@ class Publisher(models.Model):
     # The name of the publisher, like "Tech News Daily"
 
     def __str__(self):
+        """Return the publisher name as its string representation.
+
+        :return: Publisher name.
+        :rtype: str
+        """
         # This makes it easier to see the publisher’s name when printing
         # or in admin pages
         return self.name
