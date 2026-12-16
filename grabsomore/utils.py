@@ -9,14 +9,15 @@ def _get_or_create_group(name, codenames, app_label="newsletter"):
 
     Permissions are only assigned when the group is newly created.
 
-    Args:
-        name (str): The name of the Django auth group (e.g., ``"Reader"``).
-        codenames (list[str]): Permission codenames to assign if created.
-        app_label (str, optional): The Django app label owning the
-            permissions. Defaults to ``"newsletter"``.
-
-    Returns:
-        Group: The retrieved or newly created Django Group instance.
+    :param str name: Name of the Django auth :class:`~django.contrib.auth.models.Group`
+        (for example, ``"Reader"``).
+    :param list[str] codenames: Permission codenames to assign if the group is
+        created.
+    :param str app_label: Django app label owning the permissions. Defaults to
+        ``"newsletter"``.
+    :return: Retrieved or newly created :class:`~django.contrib.auth.models.Group`
+        instance.
+    :rtype: Group
     """
     group, created = Group.objects.get_or_create(name=name)
     if created:
