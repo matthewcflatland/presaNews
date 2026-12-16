@@ -75,7 +75,7 @@ class Newsletter(models.Model):
     # The user who created the newsletter; if the user is deleted, the
     # newsletter is also deleted
 
-    articles = models.ManyToManyField(Article, related_name="articles")
+    articles = models.ManyToManyField(Article, related_name="newsletters")
 
     def __str__(self):
         # This makes it easier to see the newsletter’s title when printing
