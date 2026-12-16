@@ -211,7 +211,7 @@ def logout_user(request):
     """
     if request.user is not None:
         logout(request)
-        return HttpResponseRedirect(reverse("grabsomore:login"))
+    return HttpResponseRedirect(reverse("grabsomore:login"))
 
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
