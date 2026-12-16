@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Article, Newsletter, Publisher
+from .models import Article, Newsletter
 from django.contrib.auth import get_user_model
 
 
@@ -30,13 +30,6 @@ class NewsletterSerializer(serializers.ModelSerializer):
         ]
 
 
-class PublisherSerializer(serializers.ModelSerializer):
-    """Serializer for the Publisher model."""
-    class Meta:
-        model = Publisher
-        fields = ["name"]
-
-
 class UserSerializer(serializers.ModelSerializer):
     """Serializer for the CustomUser model."""
     class Meta:
@@ -49,5 +42,8 @@ class UserSerializer(serializers.ModelSerializer):
             "role",
             "publisher",
             "publisher_subscriptions",
-            "journalist_subscriptions"
+            "journalist_subscriptions",
         ]
+        extra_kwargs = {
+            "password": {"write_only": True},
+        }

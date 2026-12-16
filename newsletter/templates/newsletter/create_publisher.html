@@ -11,17 +11,16 @@
 
 {% block content %} 
 
-  <table cellpadding="10" cellspacing="0">
-    <form method="POST">
-        {% csrf_token %}
-        <table border="1" cellpadding="10" cellspacing="0">
-            <tr>
-                <td><label for="name">Name:</label></td>
-                <td><input type="text" id="name" name="name" required /></td>
-            </tr>
-        </table>
-        <br>
-        <button type="submit">Save</button>
-    </form>
+<form method="POST">
+    {% csrf_token %}
+    <table border="1" cellpadding="10" cellspacing="0">
+        <tr>
+            <td><label for="name">Name:</label></td>
+            <td><input type="text" id="name" name="name" required /></td>
+        </tr>
+    </table>
+    <br>
+    <button type="submit">Save</button>
+</form>
 
 {% endblock %} 
