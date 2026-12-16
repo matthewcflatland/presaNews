@@ -80,12 +80,11 @@ def api_view_subscriptions(request):
     """Retrieve approved articles matching the authenticated user's
     subscriptions.
 
-    Args:
-        request (Request): Authenticated DRF GET request.
-
-    Returns:
-        Response: HTTP 200 containing serialized approved articles from the
-            user's subscribed journalists and publishers.
+    :param Request request: Authenticated DRF GET request.
+    :return: HTTP 200 response containing serialized approved
+        :class:`Article` items from the user's subscribed journalists and
+        publishers.
+    :rtype: Response
     """
     user = request.user
 
