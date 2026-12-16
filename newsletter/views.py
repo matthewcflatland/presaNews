@@ -1086,13 +1086,11 @@ def add_users(request, publisher_id):
     Excludes Readers, users without a role, and users already assigned to the
     target publisher.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-        publisher_id (int): Primary key of the target publisher.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Rendered user selection form on
-            GET, or a redirect to the publisher list on POST or error.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :param int publisher_id: Primary key of the target :class:`Publisher`.
+    :return: Rendered user selection form on ``GET``, or a redirect to the
+        publisher list on ``POST`` or error.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     current_user = request.user
     if current_user.has_perms(["newsletter.change_publisher"]):
