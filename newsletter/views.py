@@ -108,13 +108,12 @@ def api_view_subscriptions(request):
 def api_retrieve_article(request, article_id):
     """Retrieve, update, or delete a single article via the REST API.
 
-    Args:
-        request (Request): Authenticated DRF request (GET, PUT, or DELETE).
-        article_id (int): Primary key of the target article.
-
-    Returns:
-        Response: Serialized article data or status message with appropriate
-            HTTP status code (200, 204, 400, 403, 404, or 405).
+    :param Request request: Authenticated DRF request (``GET``, ``PUT``, or
+        ``DELETE``).
+    :param int article_id: Primary key of the target :class:`Article`.
+    :return: Serialized :class:`Article` data or status message with HTTP
+        status 200, 204, 400, 403, 404, or 405.
+    :rtype: Response
     """
     # Retrieve a single article
     if request.method == "GET":
