@@ -252,14 +252,16 @@ def build_email(user, reset_url):
 def generate_reset_url(request, user):
     """Generate a single-use password reset URL and store its hashed token.
 
-    Creates a URL-safe random token, saves its SHA-1 digest in ``ResetToken``
-    with a 5-minute expiration window, and embeds the raw token in the URL.
+    Creates a URL-safe random token, saves its SHA-256 digest in
+    :class:`~grabsomore.models.ResetToken` with a 5-minute expiration window,
+    and embeds the raw token in the URL.
 
-    Args:
-        user (CustomUser): The user for whom the reset token is generated.
-
-    Returns:
-        str: The full password reset URL containing the raw token.
+    :param HttpRequest request: Incoming HTTP request used to build the
+        absolute URL.
+    :param CustomUser user: :class:`~grabsomore.models.CustomUser` for whom
+        the reset token is generated.
+    :return: Full password reset URL containing the raw token.
+    :rtype: str
     """
 
     token = secrets.token_urlsafe(16)
