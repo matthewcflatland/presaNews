@@ -882,13 +882,11 @@ def display_newsletter(request, newsletter_id):
 def add_article(request, newsletter_id):
     """Display selectable articles and attach chosen articles to a newsletter.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-        newsletter_id (int): Primary key of the target newsletter.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Rendered selection form on GET,
-            or a redirect to the newsletter list on POST or error.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :param int newsletter_id: Primary key of the target :class:`Newsletter`.
+    :return: Rendered selection form on ``GET``, or a redirect to the
+        newsletter list on ``POST`` or error.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     user = request.user
     if user.has_perms(["newsletter.change_newsletter"]):
