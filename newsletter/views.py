@@ -487,16 +487,14 @@ def delete_article(request, article_id):
 def edit_article(request, article_id):
     """Display the edit form for an article and process updates or approval.
 
-    If an Editor submits changes to an unapproved article, ``approve_article``
-    is triggered automatically.
+    If an Editor submits changes to an unapproved article,
+    :func:`approve_article` is triggered automatically.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-        article_id (int): Primary key of the article to edit.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Rendered edit form on GET, or a
-            redirect to the article list after saving or on error.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :param int article_id: Primary key of the :class:`Article` to edit.
+    :return: Rendered edit form on ``GET``, or a redirect to the article list
+        after saving or on error.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     user = request.user
 
