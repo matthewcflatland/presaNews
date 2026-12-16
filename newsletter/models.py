@@ -31,7 +31,18 @@ class Publisher(models.Model):
 
 
 class Article(models.Model):
-    """Model to represent an article in the system."""
+    """Model representing an article in the newsletter system.
+
+    :ivar str title: Title of the article.
+    :ivar str content: Body text of the article.
+    :ivar CustomUser author: User who authored the article.
+    :ivar datetime.datetime created_at: Timestamp when the article was created.
+    :ivar bool approved: Whether the article has been approved by an Editor.
+    :ivar datetime.datetime | None approved_date: Timestamp when the article
+        was approved, if approved.
+    :ivar Publisher | None publisher: Optional :class:`Publisher` associated
+        with the article.
+    """
 
     title = models.CharField(max_length=200)
     # The title of the article
@@ -60,6 +71,11 @@ class Article(models.Model):
     )  # Optional
 
     def __str__(self):
+        """Return the article title as its string representation.
+
+        :return: Article title.
+        :rtype: str
+        """
         # This makes it easier to see the article’s title when printing
         # or in admin pages
         return self.title
