@@ -691,16 +691,15 @@ def create_newsletter(request):
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 @require_POST
 def delete_newsletter(request, newsletter_id):
-    """Delete a newsletter if the user has permission and ownership/editor
+    """Delete a newsletter if the user has permission and ownership or editor
     rights.
 
-    Args:
-        request (HttpRequest): The incoming authenticated POST request.
-        newsletter_id (int): Primary key of the newsletter to delete.
-
-    Returns:
-        HttpResponseRedirect: Redirect to the newsletter list with an error
-            flash message if deletion fails or is unauthorized.
+    :param HttpRequest request: Incoming authenticated ``POST`` request.
+    :param int newsletter_id: Primary key of the :class:`Newsletter` to
+        delete.
+    :return: Redirect to the newsletter list with an error message if deletion
+        fails or is unauthorized.
+    :rtype: HttpResponseRedirect
     """
     user = request.user
     if user.has_perms(["newsletter.delete_newsletter"]):
