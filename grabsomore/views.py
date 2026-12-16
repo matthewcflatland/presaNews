@@ -230,13 +230,12 @@ def welcome(request):
 def build_email(user, reset_url):
     """Build a password reset email message addressed to a user.
 
-    Args:
-        user (CustomUser): The recipient user requesting a password reset.
-        reset_url (str): The single-use password reset link to include in the
-            email body.
-
-    Returns:
-        EmailMessage: An unsent Django EmailMessage instance.
+    :param CustomUser user: Recipient :class:`~grabsomore.models.CustomUser`
+        requesting a password reset.
+    :param str reset_url: Single-use password reset link to include in the
+        email body.
+    :return: Unsent :class:`django.core.mail.EmailMessage` instance.
+    :rtype: EmailMessage
     """
     subject = "Password Reset"
     user_email = user.email
