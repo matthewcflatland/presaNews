@@ -40,7 +40,8 @@ class ResetToken(models.Model):
 
 
 class CustomUser(AbstractUser):
-    """Custom user model extending :class:`django.contrib.auth.models.AbstractUser`.
+    """Custom user model extending
+    :class:`django.contrib.auth.models.AbstractUser`.
 
     :ivar str email: Unique email address required for the user account.
     :ivar str | None role: Optional account role label (such as ``"Reader"``,
@@ -48,8 +49,8 @@ class CustomUser(AbstractUser):
     :ivar QuerySet[Publisher] publisher: Publishers associated with the user.
     :ivar QuerySet[Publisher] publisher_subscriptions: Publishers the user is
         subscribed to.
-    :ivar QuerySet[CustomUser] journalist_subscriptions: Journalists the user is
-        subscribed to.
+    :ivar QuerySet[CustomUser] journalist_subscriptions: Journalists the user
+        is subscribed to.
     """
     email = models.EmailField(unique=True, null=False, blank=False)
     role = models.CharField(max_length=10, null=True, blank=True)
