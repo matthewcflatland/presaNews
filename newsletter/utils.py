@@ -11,7 +11,7 @@ from grabsomore.models import CustomUser
 from .models import Publisher
 
 
-def build_email(users, article):
+def build_email(url, users, article):
     """Build notification email messages for users subscribed to a new article.
 
     Args:
@@ -29,7 +29,7 @@ def build_email(users, article):
         body = (
             f"Hello {user.username},\n\n"
             "There is a new article from your subscriptions:\n\n"
-            f"http://127.0.0.1:8000/newsletter/article/{article.id}"
+            f"{url}"
         )
 
         # Create the email object addressed to the subscriber
@@ -132,7 +132,8 @@ def approve_article(request, article):
         ).distinct()
 
     # Send notification emails to all matched subscribers
-    emails = build_email(users, article)
+    url = reverse("newsletter:display_article", args=[article.id])
+    emails = build_email(url, users, article)
     get_connection().send_messages(emails)
 
     # Notify the internal approval API endpoint
@@ -140,12 +141,13 @@ def approve_article(request, article):
         user = request.user
         token = Token.objects.get(user=user)
         data = {"article_id": article.id}
-        url = reverse("api_approved")
+        target_url = request.build_absolute_uri(reverse("api_approved"))
         header = {"Authorization": f"token {token}"}
         requests.post(
-            f"http://localhost:8000{url}",
+            target_url,
             json=data,
             headers=header,
+            timeout=10
         )
     except Token.DoesNotExist:
         return "Error: Invalid token. Please log in again."
