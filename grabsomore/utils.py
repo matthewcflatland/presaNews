@@ -33,8 +33,9 @@ def create_reader():
     """Retrieve or create the Reader group with read-only article and
     newsletter permissions.
 
-    Returns:
-        Group: The ``"Reader"`` Django Group instance.
+    :return: The ``"Reader"`` :class:`~django.contrib.auth.models.Group`
+        instance.
+    :rtype: Group
     """
     return _get_or_create_group(
         name="Reader",
