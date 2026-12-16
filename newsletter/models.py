@@ -82,7 +82,15 @@ class Article(models.Model):
 
 
 class Newsletter(models.Model):
-    """Model to represent a newsletter in the system."""
+    """Model representing a newsletter collection of articles.
+
+    :ivar str title: Title of the newsletter.
+    :ivar str description: Summary description of the newsletter.
+    :ivar datetime.datetime created_at: Timestamp when the newsletter was
+        created.
+    :ivar CustomUser author: User who created the newsletter.
+    :ivar QuerySet[Article] articles: Articles included in the newsletter.
+    """
 
     title = models.CharField(max_length=200)
     # The title of the newsletter
@@ -105,6 +113,11 @@ class Newsletter(models.Model):
     articles = models.ManyToManyField(Article, related_name="newsletters")
 
     def __str__(self):
+        """Return the newsletter title as its string representation.
+
+        :return: Newsletter title.
+        :rtype: str
+        """
         # This makes it easier to see the newsletter’s title when printing
         # or in admin pages
         return self.title
