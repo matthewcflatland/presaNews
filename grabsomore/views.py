@@ -284,7 +284,7 @@ def generate_reset_url(request, user):
     )
 
     url = request.build_absolute_uri(
-        reverse("grabsomore:reset_password_form", args=[token]))
+        reverse("grabsomore:password_reset_form", args=[token]))
     return url
 
 
@@ -305,7 +305,7 @@ def send_password_reset(request):
         user_email = request.POST.get("email")
         try:
             user = CustomUser.objects.get(email=user_email)
-            reset_url = generate_reset_url(user)
+            reset_url = generate_reset_url(request, user)
             email = build_email(user, reset_url)
             email.send()
 

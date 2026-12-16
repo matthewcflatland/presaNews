@@ -132,7 +132,8 @@ def approve_article(request, article):
         ).distinct()
 
     # Send notification emails to all matched subscribers
-    url = reverse("newsletter:display_article", args=[article.id])
+    url = request.build_absolute_uri(
+        reverse("newsletter:article", args=[article.id]))
     emails = build_email(url, users, article)
     get_connection().send_messages(emails)
 
