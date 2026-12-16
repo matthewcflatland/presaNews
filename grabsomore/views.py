@@ -3,7 +3,7 @@
 import os
 import secrets
 from datetime import timedelta
-from hashlib import sha1
+from hashlib import sha256
 
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
@@ -277,7 +277,7 @@ def generate_reset_url(user):
 
     token = secrets.token_urlsafe(16)
     expiry_date = timezone.now() + timedelta(minutes=5)
-    hashed_token = sha1(token.encode()).hexdigest()
+    hashed_token = sha256(token.encode()).hexdigest()
 
     # Store the hashed token in the database; send the raw token in the URL
     ResetToken.objects.create(
@@ -338,7 +338,7 @@ def reset_user_password(request, token):
         HttpResponse: Rendered ``grabsomore/password_reset.html`` if valid,
             or the corresponding expired/invalid error template.
     """
-    hashed_token = sha1(token.encode()).hexdigest()
+    hashed_token = sha256(token.encode()).hexdigest()
 
     try:
         user_token = ResetToken.objects.get(token=hashed_token)
@@ -397,7 +397,7 @@ def reset_password(request):
 
         try:
             user = CustomUser.objects.get(id=user_id)
-            hashed_token = sha1(token.encode()).hexdigest()
+            hashed_token = sha256(token.encode()).hexdigest()
             reset_token = ResetToken.objects.get(token=hashed_token)
 
             if reset_token.expiry_date < timezone.now():
