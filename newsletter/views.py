@@ -384,20 +384,19 @@ def subscribe_publisher(request, article_id):
             article = Article.objects.select_related("publisher").get(
                 id=article_id
             )
-            publisher = Publisher.objects.get(id=article.publisher.id)
-            if publisher:
-                user.publisher_subscriptions.add(publisher)
-            else:
+            if article.publisher is None:
                 error = "Publisher does not exist"
                 messages.error(request, error)
                 return redirect("newsletter:list_articles")
 
-        except (Article.DoesNotExist, Publisher.DoesNotExist):
-            error = "Article or Publisher not found"
+            user.publisher_subscriptions.add(article.publisher)
+
+        except Article.DoesNotExist:
+            error = "Article not found"
             messages.error(request, error)
             return redirect("newsletter:list_articles")
 
-        messages.success(request, f"Subscribed to {publisher}.")
+        messages.success(request, f"Subscribed to {article.publisher}.")
         return redirect("newsletter:list_articles")
 
     else:
