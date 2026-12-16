@@ -4,7 +4,7 @@ from rest_framework.authtoken.models import Token
 from django.core.mail import EmailMessage, get_connection
 from django.urls import reverse
 from django.db.models import Q
-from datetime import datetime
+from django.utils import timezone
 from .models import Publisher
 
 
@@ -76,7 +76,7 @@ def approve_article(request, article):
     """emails all subscribed users with newly approved article"""
     # Sets article to approved and the date it was approved.
     article.approved = True
-    article.approved_date = datetime.now()
+    article.approved_date = timezone.now()
     article.save()
 
     # Query all users that have subscribed to approved article

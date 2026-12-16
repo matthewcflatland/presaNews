@@ -1,4 +1,4 @@
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock
 from django.test import TestCase, Client
 from django.urls import reverse
 from django.contrib.auth import get_user_model
@@ -11,8 +11,14 @@ from grabsomore.utils import (
     create_journalist,
     create_editor
     )
+from newsletter.utils import (
+    build_email,
+    approve_article
+)
 from .models import Article, Newsletter, Publisher
-from datetime import datetime
+from django.utils import timezone
+from django.core.mail import EmailMessage
+from django.test import RequestFactory
 
 
 # Create your tests here.
@@ -46,7 +52,7 @@ class ArticleListAPITestCase(APITestCase):
             title="test Article 1",
             content="test article",
             author=self.journalist,
-            created_at=datetime.now(),
+            created_at=timezone.now(),
             publisher=self.testpublisher,
             approved=True
         )
@@ -54,7 +60,7 @@ class ArticleListAPITestCase(APITestCase):
             title="test Article 2",
             content="test article",
             author=self.journalist,
-            created_at=datetime.now(),
+            created_at=timezone.now(),
             publisher=self.testpublisher,
             approved=False
         )
@@ -62,7 +68,7 @@ class ArticleListAPITestCase(APITestCase):
             title="test Article 3",
             content="test article",
             author=self.journalist,
-            created_at=datetime.now(),
+            created_at=timezone.now(),
             publisher=self.testpublisher,
             approved=True
         )
@@ -137,7 +143,7 @@ class SingleArticleAPITestCase(APITestCase):
             title="test Article 1",
             content="test article",
             author=self.journalist,
-            created_at=datetime.now(),
+            created_at=timezone.now(),
             publisher=self.testpublisher,
             approved=False
         )
@@ -145,7 +151,7 @@ class SingleArticleAPITestCase(APITestCase):
             title="test Article 2",
             content="test article",
             author=self.journalist,
-            created_at=datetime.now(),
+            created_at=timezone.now(),
             publisher=self.testpublisher,
             approved=True
         )
@@ -241,11 +247,11 @@ class SingleArticleAPITestCase(APITestCase):
         data = {"article_id": self.article2.id}
         url = reverse('api_approved')
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.token_e}")
-        response = self.client.put(url, data, format='json')
+        response = self.client.post(url, data, format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
-        self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.token_e}")
-        response = self.client.put(self.url, data, format='json')
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.token_j}")
+        response = self.client.post(url, data, format='json')
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_api_delete_article_reader(self):
@@ -331,7 +337,7 @@ class APISubscribeTestCase(APITestCase):
             title="test Article 1",
             content="test article",
             author=self.journalist,
-            created_at=datetime.now(),
+            created_at=timezone.now(),
             publisher=self.testpublisher,
             approved=True
         )
@@ -339,7 +345,7 @@ class APISubscribeTestCase(APITestCase):
             title="test Article 2",
             content="test article",
             author=self.journalist2,
-            created_at=datetime.now(),
+            created_at=timezone.now(),
             publisher=self.testpublisher2,
             approved=True
         )
@@ -347,7 +353,7 @@ class APISubscribeTestCase(APITestCase):
             title="test Article 3",
             content="test article",
             author=self.journalist3,
-            created_at=datetime.now(),
+            created_at=timezone.now(),
             publisher=self.testpublisher,
             approved=True
         )
@@ -355,7 +361,7 @@ class APISubscribeTestCase(APITestCase):
             title="test Article 4",
             content="test article",
             author=self.journalist4,
-            created_at=datetime.now(),
+            created_at=timezone.now(),
             publisher=self.testpublisher2,
             approved=True
         )
@@ -441,25 +447,25 @@ class NewsletterTestCase(TestCase):
             title="Newsletter 1 Test",
             description="test description",
             author=self.journalist,
-            created_at=datetime.now()
+            created_at=timezone.now()
         )
         self.newsletter2 = Newsletter.objects.create(
             title="Newsletter 2 Test",
             description="test description",
             author=self.journalist,
-            created_at=datetime.now()
+            created_at=timezone.now()
         )
         self.newsletter3 = Newsletter.objects.create(
             title="Newsletter 3 Test",
             description="test description",
             author=self.journalist,
-            created_at=datetime.now()
+            created_at=timezone.now()
         )
         self.newsletter4 = Newsletter.objects.create(
             title="Newsletter 4 Test",
             description="test description",
             author=self.journalist,
-            created_at=datetime.now()
+            created_at=timezone.now()
         )
 
     def test_display_newsletter(self):
@@ -573,3 +579,102 @@ class NewsletterTestCase(TestCase):
         newsletter = Newsletter.objects.get(id=self.newsletter4.pk)
         self.assertEqual(newsletter.title, "updated2")
 
+
+class BuildEmailTestCase(TestCase):
+    def setUp(self):
+        self.User = get_user_model()
+        self.factory = RequestFactory()
+        self.journalist = self.User.objects.create_user(
+            username='journalist',
+            email='journalist@test.com',
+            password='password',
+            role='Journalist',
+        )
+        self.editor = self.User.objects.create_user(
+            username='editor',
+            email='editor@test.com',
+            password='password',
+            role='Editor',
+        )
+        self.editor_token = Token.objects.create(user=self.editor)
+
+        self.reader1 = self.User.objects.create_user(
+            username='reader1',
+            email='reader1@test.com',
+            password='password',
+            role='Reader',
+        )
+        self.reader2 = self.User.objects.create_user(
+            username='reader2',
+            email='reader2@test.com',
+            password='password',
+            role='Reader',
+        )
+        self.reader1.journalist_subscriptions.add(self.journalist)
+        self.reader2.journalist_subscriptions.add(self.journalist)
+
+        self.publisher = Publisher.objects.create(
+            name='testpublisher',
+            creator=self.editor,
+        )
+        self.article = Article.objects.create(
+            title='Breaking Django Test News',
+            content='Test body content',
+            author=self.journalist,
+            created_at=timezone.now(),
+            publisher=self.publisher,
+            approved=False,
+        )
+
+    @patch('newsletter.utils.get_connection')
+    def test_build_email_does_not_send_emails(self, mock_get_connection):
+        """Test build_email creates EmailMessage objects without sending."""
+        emails = build_email([self.reader1, self.reader2], self.article)
+
+        self.assertEqual(len(emails), 2)
+        self.assertIsInstance(emails[0], EmailMessage)
+        self.assertEqual(
+            emails[0].subject,
+            f"New article from subscriptions: {self.article.title}",
+        )
+        self.assertEqual(emails[0].to, [self.reader1.email])
+        self.assertIn(f"Hello {self.reader1.username},", emails[0].body)
+        self.assertIn(
+            f"http://127.0.0.1:8000/newsletter/article/{self.article.id}",
+            emails[0].body,
+        )
+        mock_get_connection.assert_not_called()
+
+    def test_build_email_empty_users(self):
+        """Test build_email returns an empty list when given no users."""
+        emails = build_email([], self.article)
+        self.assertEqual(emails, [])
+
+    @patch('newsletter.utils.requests.post')
+    @patch('newsletter.utils.get_connection')
+    def test_approve_article_sends_mocked_emails(
+        self, mock_get_connection, mock_post
+    ):
+        """Test approve_article builds and sends emails via
+        mocked connection."""
+        mock_connection = MagicMock()
+        mock_get_connection.return_value = mock_connection
+
+        request = self.factory.post('/')
+        request.user = self.editor
+
+        approve_article(request, self.article)
+
+        self.article.refresh_from_db()
+        self.assertTrue(self.article.approved)
+        mock_get_connection.assert_called_once()
+        mock_connection.send_messages.assert_called_once()
+
+        sent_emails = mock_connection.send_messages.call_args[0][0]
+        self.assertEqual(len(sent_emails), 2)
+        recipients = [msg.to[0] for msg in sent_emails]
+        self.assertEqual(
+            sorted(recipients),
+            [self.reader1.email, self.reader2.email],
+        )
+        mock_post.assert_called_once()
