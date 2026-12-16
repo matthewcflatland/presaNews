@@ -14,14 +14,14 @@ from .models import Publisher
 def build_email(url, users, article):
     """Build notification email messages for users subscribed to a new article.
 
-    Args:
-        users (QuerySet[CustomUser] | Iterable[CustomUser]): The recipient
-            users who should receive the notification.
-        article (Article): The newly approved article being announced.
-
-    Returns:
-        list[EmailMessage]: A list of unsent Django EmailMessage instances
-            ready to be dispatched.
+    :param str url: Absolute URL pointing to the newly approved article.
+    :param QuerySet[CustomUser] | Iterable[CustomUser] users: Recipient users
+        who should receive the notification.
+    :param Article article: Newly approved :class:`Article` instance being
+        announced.
+    :return: List of unsent :class:`django.core.mail.EmailMessage` instances
+        ready to be dispatched.
+    :rtype: list[EmailMessage]
     """
     emails = []
     for user in users:
@@ -40,16 +40,15 @@ def build_email(url, users, article):
 
 
 def get_publisher(pub_id):
-    """Retrieve a Publisher instance by its primary key.
+    """Retrieve a :class:`Publisher` instance by its primary key.
 
-    Args:
-        pub_id (int | str | None): The ID of the publisher to look up, or
-            ``"none"`` if no publisher is associated.
-
-    Returns:
-        Publisher | None: The matching Publisher instance, or ``None`` if
-            ``pub_id`` is ``"none"`` or no matching record exists.
+    :param int | str | None pub_id: Primary key of the publisher to look up,
+        or ``"none"`` when no publisher is associated.
+    :return: Matching :class:`Publisher` instance, or ``None`` if ``pub_id``
+        is ``"none"`` or no matching record exists.
+    :rtype: Publisher | None
     """
+
     if pub_id == "none":
         return None
     try:
@@ -59,21 +58,20 @@ def get_publisher(pub_id):
 
 
 def check_can_edit(user, article):
-    """Check whether a user has permission to edit or delete an
-    article/newsletter.
+    """Check whether a user has permission to edit or delete an article or
+    newsletter.
 
     Editors can edit any item, while Journalists can only edit items they
     authored.
 
-    Args:
-        user (CustomUser): The user attempting the action.
-        article (Article | Newsletter): The object with an ``author`` attribute
-            to check ownership against.
-
-    Returns:
-        bool: ``True`` if the user is allowed to edit the object, ``False``
-            otherwise.
+    :param CustomUser user: User attempting the edit or delete action.
+    :param Article | Newsletter article: Object with an ``author`` attribute
+        to check ownership against.
+    :return: ``True`` if the user is allowed to edit the object, ``False``
+        otherwise.
+    :rtype: bool
     """
+
     if user.role == "Editor":
         return True
     if user.role == "Journalist":
@@ -85,14 +83,13 @@ def check_can_edit(user, article):
 def check_can_approve(user, article):
     """Check whether a user can approve an unapproved article.
 
-    Args:
-        user (CustomUser): The user attempting to approve the article.
-        article (Article): The article being checked.
-
-    Returns:
-        bool: ``True`` if the user has the ``"Editor"`` role and the article
-            is not yet approved, ``False`` otherwise.
+    :param CustomUser user: User attempting to approve the article.
+    :param Article article: :class:`Article` instance being checked.
+    :return: ``True`` if the user has the ``"Editor"`` role and the article
+        is not yet approved, ``False`` otherwise.
+    :rtype: bool
     """
+
     if user.role == "Editor":
         if article.approved:
             return False
@@ -105,17 +102,16 @@ def approve_article(request, article):
     API.
 
     Marks the article as approved with the current timestamp, sends email
-    notifications to all users subscribed to the article's author or
-    publisher, and sends an authenticated POST request to ``/api/approved``.
+    notifications via :func:`build_email` to all users subscribed to the
+    article's author or publisher, and sends an authenticated POST request to
+    ``/api/approved``.
 
-    Args:
-        request (HttpRequest): The current HTTP request containing the
-            approving user.
-        article (Article): The article instance to approve.
-
-    Returns:
-        str | None: An error message string if token lookup fails or the API
-            request times out; otherwise ``None``.
+    :param HttpRequest request: Current HTTP request containing the approving
+        user.
+    :param Article article: :class:`Article` instance to approve.
+    :return: Error message string if token lookup fails or the API request
+        times out; otherwise ``None``.
+    :rtype: str | None
     """
     # Mark the article as approved and record the approval timestamp
     article.approved = True

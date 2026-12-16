@@ -1,0 +1,1300 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>newsletter.views &mdash; presaNews 00.00.01 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=d7bb8d4d"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            presaNews
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../modules.html">PresaNews</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">presaNews</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">newsletter.views</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for newsletter.views</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Views and REST API endpoints for articles, newsletters, publishers, and</span>
+<span class="sd">subscriptions."""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.contrib</span><span class="w"> </span><span class="kn">import</span> <span class="n">messages</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.contrib.auth.decorators</span><span class="w"> </span><span class="kn">import</span> <span class="n">login_required</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">IntegrityError</span><span class="p">,</span> <span class="n">transaction</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.db.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Q</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.http</span><span class="w"> </span><span class="kn">import</span> <span class="n">HttpResponseRedirect</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.shortcuts</span><span class="w"> </span><span class="kn">import</span> <span class="n">redirect</span><span class="p">,</span> <span class="n">render</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.urls</span><span class="w"> </span><span class="kn">import</span> <span class="n">reverse</span><span class="p">,</span> <span class="n">reverse_lazy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">timezone</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.views.decorators.http</span><span class="w"> </span><span class="kn">import</span> <span class="n">require_POST</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">rest_framework</span><span class="w"> </span><span class="kn">import</span> <span class="n">status</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">rest_framework.authentication</span><span class="w"> </span><span class="kn">import</span> <span class="n">TokenAuthentication</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">rest_framework.decorators</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">api_view</span><span class="p">,</span>
+    <span class="n">authentication_classes</span><span class="p">,</span>
+    <span class="n">permission_classes</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">rest_framework.permissions</span><span class="w"> </span><span class="kn">import</span> <span class="n">IsAuthenticated</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">rest_framework.response</span><span class="w"> </span><span class="kn">import</span> <span class="n">Response</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">grabsomore.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">CustomUser</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Article</span><span class="p">,</span> <span class="n">Newsletter</span><span class="p">,</span> <span class="n">Publisher</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.serializers</span><span class="w"> </span><span class="kn">import</span> <span class="n">ArticleSerializer</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">approve_article</span><span class="p">,</span>
+    <span class="n">check_can_approve</span><span class="p">,</span>
+    <span class="n">check_can_edit</span><span class="p">,</span>
+    <span class="n">get_publisher</span><span class="p">,</span>
+<span class="p">)</span>
+
+
+<div class="viewcode-block" id="api_approved">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.views.api_approved">[docs]</a>
+<span class="nd">@api_view</span><span class="p">([</span><span class="s2">"POST"</span><span class="p">])</span>
+<span class="nd">@authentication_classes</span><span class="p">((</span><span class="n">TokenAuthentication</span><span class="p">,))</span>
+<span class="nd">@permission_classes</span><span class="p">((</span><span class="n">IsAuthenticated</span><span class="p">,))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">api_approved</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Handle API requests to confirm approval of an article.</span>
+
+<span class="sd">    :param Request request: DRF request containing ``article_id`` in its data</span>
+<span class="sd">        payload, authenticated via token by an Editor user.</span>
+<span class="sd">    :return: HTTP 201 on success, 403 if the user is not an Editor, 404 if</span>
+<span class="sd">        the article does not exist, or 405 for unsupported methods.</span>
+<span class="sd">    :rtype: Response</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">"POST"</span><span class="p">:</span>
+        <span class="n">user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+        <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">role</span> <span class="o">==</span> <span class="s2">"Editor"</span><span class="p">:</span>
+            <span class="n">article_id</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"article_id"</span><span class="p">)</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">article</span> <span class="o">=</span> <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">article_id</span><span class="p">)</span>
+            <span class="k">except</span> <span class="n">Article</span><span class="o">.</span><span class="n">DoesNotExist</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">Response</span><span class="p">(</span>
+                    <span class="n">data</span><span class="o">=</span><span class="s2">"Article not found"</span><span class="p">,</span>
+                    <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_404_NOT_FOUND</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="n">article</span><span class="o">.</span><span class="n">approved</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="n">article</span><span class="o">.</span><span class="n">approved_date</span> <span class="o">=</span> <span class="n">timezone</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+            <span class="n">article</span><span class="o">.</span><span class="n">save</span><span class="p">()</span>
+            <span class="k">return</span> <span class="n">Response</span><span class="p">(</span>
+                <span class="n">data</span><span class="o">=</span><span class="s2">"Article approved."</span><span class="p">,</span>
+                <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_201_CREATED</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">Response</span><span class="p">(</span>
+                <span class="n">data</span><span class="o">=</span><span class="s2">"Do not have authorization to approve articles."</span><span class="p">,</span>
+                <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_403_FORBIDDEN</span><span class="p">,</span>
+            <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">Response</span><span class="p">(</span>
+            <span class="n">data</span><span class="o">=</span><span class="s2">"Method Not Allowed."</span><span class="p">,</span>
+            <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_405_METHOD_NOT_ALLOWED</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="api_view_subscriptions">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.views.api_view_subscriptions">[docs]</a>
+<span class="nd">@api_view</span><span class="p">([</span><span class="s2">"GET"</span><span class="p">])</span>
+<span class="nd">@authentication_classes</span><span class="p">((</span><span class="n">TokenAuthentication</span><span class="p">,))</span>
+<span class="nd">@permission_classes</span><span class="p">((</span><span class="n">IsAuthenticated</span><span class="p">,))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">api_view_subscriptions</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Retrieve approved articles matching the authenticated user's</span>
+<span class="sd">    subscriptions.</span>
+
+<span class="sd">    :param Request request: Authenticated DRF GET request.</span>
+<span class="sd">    :return: HTTP 200 response containing serialized approved</span>
+<span class="sd">        :class:`Article` items from the user's subscribed journalists and</span>
+<span class="sd">        publishers.</span>
+<span class="sd">    :rtype: Response</span>
+<span class="sd">    """</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+
+    <span class="c1"># Fetch the user's subscribed journalists and publishers</span>
+    <span class="n">journalists</span> <span class="o">=</span> <span class="n">user</span><span class="o">.</span><span class="n">journalist_subscriptions</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+    <span class="n">publishers</span> <span class="o">=</span> <span class="n">user</span><span class="o">.</span><span class="n">publisher_subscriptions</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+
+    <span class="n">articles</span> <span class="o">=</span> <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+        <span class="n">Q</span><span class="p">(</span><span class="n">author__in</span><span class="o">=</span><span class="n">journalists</span><span class="p">)</span> <span class="o">|</span> <span class="n">Q</span><span class="p">(</span><span class="n">publisher__in</span><span class="o">=</span><span class="n">publishers</span><span class="p">),</span>
+        <span class="n">approved</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">distinct</span><span class="p">()</span>
+
+    <span class="n">serializer</span> <span class="o">=</span> <span class="n">ArticleSerializer</span><span class="p">(</span><span class="n">articles</span><span class="p">,</span> <span class="n">many</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">Response</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">serializer</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_200_OK</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="api_retrieve_article">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.views.api_retrieve_article">[docs]</a>
+<span class="nd">@api_view</span><span class="p">([</span><span class="s2">"GET"</span><span class="p">,</span> <span class="s2">"PUT"</span><span class="p">,</span> <span class="s2">"DELETE"</span><span class="p">])</span>
+<span class="nd">@authentication_classes</span><span class="p">((</span><span class="n">TokenAuthentication</span><span class="p">,))</span>
+<span class="nd">@permission_classes</span><span class="p">((</span><span class="n">IsAuthenticated</span><span class="p">,))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">api_retrieve_article</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">article_id</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Retrieve, update, or delete a single article via the REST API.</span>
+
+<span class="sd">    :param Request request: Authenticated DRF request (``GET``, ``PUT``, or</span>
+<span class="sd">        ``DELETE``).</span>
+<span class="sd">    :param int article_id: Primary key of the target :class:`Article`.</span>
+<span class="sd">    :return: Serialized :class:`Article` data or status message with HTTP</span>
+<span class="sd">        status 200, 204, 400, 403, 404, or 405.</span>
+<span class="sd">    :rtype: Response</span>
+<span class="sd">    """</span>
+    <span class="c1"># Retrieve a single article</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">"GET"</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">article</span> <span class="o">=</span> <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">article_id</span><span class="p">)</span>
+        <span class="k">except</span> <span class="n">Article</span><span class="o">.</span><span class="n">DoesNotExist</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">Response</span><span class="p">(</span>
+                <span class="n">data</span><span class="o">=</span><span class="s2">"Article does not exist"</span><span class="p">,</span>
+                <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_404_NOT_FOUND</span><span class="p">,</span>
+            <span class="p">)</span>
+
+        <span class="n">serializer</span> <span class="o">=</span> <span class="n">ArticleSerializer</span><span class="p">(</span><span class="n">article</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">Response</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">serializer</span><span class="o">.</span><span class="n">data</span><span class="p">)</span>
+
+    <span class="c1"># Update an existing article</span>
+    <span class="k">elif</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">"PUT"</span><span class="p">:</span>
+        <span class="n">user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+
+        <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">has_perms</span><span class="p">([</span><span class="s2">"newsletter.change_article"</span><span class="p">]):</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">article</span> <span class="o">=</span> <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">article_id</span><span class="p">)</span>
+            <span class="k">except</span> <span class="n">Article</span><span class="o">.</span><span class="n">DoesNotExist</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">Response</span><span class="p">(</span>
+                    <span class="n">data</span><span class="o">=</span><span class="s2">"Article does not exist"</span><span class="p">,</span>
+                    <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_404_NOT_FOUND</span><span class="p">,</span>
+                <span class="p">)</span>
+
+            <span class="c1"># Extract updated fields from request payload</span>
+            <span class="n">new_title</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">)</span>
+            <span class="n">new_content</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"content"</span><span class="p">)</span>
+            <span class="n">approve</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"approved"</span><span class="p">)</span>
+            <span class="n">pub_id</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"publisher"</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">new_title</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">new_content</span><span class="p">:</span>
+                <span class="n">error</span> <span class="o">=</span> <span class="s2">"Title and Content are required."</span>
+                <span class="k">return</span> <span class="n">Response</span><span class="p">(</span>
+                    <span class="n">data</span><span class="o">=</span><span class="n">error</span><span class="p">,</span>
+                    <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_400_BAD_REQUEST</span><span class="p">,</span>
+                <span class="p">)</span>
+
+            <span class="c1"># Apply updates if the user owns the article or is an Editor</span>
+            <span class="k">if</span> <span class="n">check_can_edit</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">article</span><span class="p">):</span>
+                <span class="n">article</span><span class="o">.</span><span class="n">title</span> <span class="o">=</span> <span class="n">new_title</span>
+                <span class="n">article</span><span class="o">.</span><span class="n">content</span> <span class="o">=</span> <span class="n">new_content</span>
+                <span class="k">if</span> <span class="n">pub_id</span><span class="p">:</span>
+                    <span class="n">publisher</span> <span class="o">=</span> <span class="n">get_publisher</span><span class="p">(</span><span class="n">pub_id</span><span class="p">)</span>
+                    <span class="n">article</span><span class="o">.</span><span class="n">publisher</span> <span class="o">=</span> <span class="n">publisher</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">error</span> <span class="o">=</span> <span class="s2">"You do not have permission to edit this article."</span>
+                <span class="k">return</span> <span class="n">Response</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">error</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_403_FORBIDDEN</span><span class="p">)</span>
+
+            <span class="c1"># Approve the article if the user is an eligible Editor</span>
+            <span class="k">if</span> <span class="n">check_can_approve</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">article</span><span class="p">):</span>
+                <span class="n">approve_article</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">article</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">approve</span><span class="p">:</span>
+                    <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Do not have authorization to approve articles."</span>
+                    <span class="k">return</span> <span class="n">Response</span><span class="p">(</span>
+                        <span class="n">data</span><span class="o">=</span><span class="n">msg</span><span class="p">,</span>
+                        <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_403_FORBIDDEN</span><span class="p">,</span>
+                    <span class="p">)</span>
+                <span class="n">article</span><span class="o">.</span><span class="n">save</span><span class="p">()</span>
+
+            <span class="n">serializer</span> <span class="o">=</span> <span class="n">ArticleSerializer</span><span class="p">(</span><span class="n">article</span><span class="p">)</span>
+
+            <span class="k">return</span> <span class="n">Response</span><span class="p">(</span>
+                <span class="n">data</span><span class="o">=</span><span class="n">serializer</span><span class="o">.</span><span class="n">data</span><span class="p">,</span>
+                <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_200_OK</span><span class="p">,</span>
+            <span class="p">)</span>
+
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">error</span> <span class="o">=</span> <span class="s2">"You do not have permission to edit articles."</span>
+            <span class="k">return</span> <span class="n">Response</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">error</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_403_FORBIDDEN</span><span class="p">)</span>
+
+    <span class="c1"># Delete an existing article</span>
+    <span class="k">elif</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">"DELETE"</span><span class="p">:</span>
+        <span class="n">user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+        <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">has_perms</span><span class="p">([</span><span class="s2">"newsletter.delete_article"</span><span class="p">]):</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">article</span> <span class="o">=</span> <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">article_id</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">check_can_edit</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">article</span><span class="p">):</span>
+                    <span class="n">article</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">return</span> <span class="n">Response</span><span class="p">(</span>
+                        <span class="n">data</span><span class="o">=</span><span class="p">(</span>
+                            <span class="s2">"You do not have permission "</span>
+                            <span class="s2">"to delete this article."</span>
+                        <span class="p">),</span>
+                        <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_403_FORBIDDEN</span><span class="p">,</span>
+                    <span class="p">)</span>
+
+                <span class="k">return</span> <span class="n">Response</span><span class="p">(</span>
+                    <span class="n">data</span><span class="o">=</span><span class="s2">"Deleted Successfully"</span><span class="p">,</span>
+                    <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_204_NO_CONTENT</span><span class="p">,</span>
+                <span class="p">)</span>
+
+            <span class="k">except</span> <span class="n">Article</span><span class="o">.</span><span class="n">DoesNotExist</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">Response</span><span class="p">(</span>
+                    <span class="n">data</span><span class="o">=</span><span class="s2">"Article does not exist"</span><span class="p">,</span>
+                    <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_404_NOT_FOUND</span><span class="p">,</span>
+                <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">Response</span><span class="p">(</span>
+                <span class="n">data</span><span class="o">=</span><span class="s2">"You do not have permission to delete articles."</span><span class="p">,</span>
+                <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_403_FORBIDDEN</span><span class="p">,</span>
+            <span class="p">)</span>
+
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">Response</span><span class="p">(</span>
+            <span class="n">data</span><span class="o">=</span><span class="s2">"Method Not Allowed."</span><span class="p">,</span>
+            <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_405_METHOD_NOT_ALLOWED</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="api_view_articles">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.views.api_view_articles">[docs]</a>
+<span class="nd">@api_view</span><span class="p">([</span><span class="s2">"GET"</span><span class="p">,</span> <span class="s2">"POST"</span><span class="p">])</span>
+<span class="nd">@authentication_classes</span><span class="p">((</span><span class="n">TokenAuthentication</span><span class="p">,))</span>
+<span class="nd">@permission_classes</span><span class="p">((</span><span class="n">IsAuthenticated</span><span class="p">,))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">api_view_articles</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""List all approved articles or create a new unapproved article via API.</span>
+
+<span class="sd">    :param Request request: Authenticated DRF ``GET`` or ``POST`` request.</span>
+<span class="sd">    :return: HTTP 200 with all approved articles (``GET``), HTTP 201 with the</span>
+<span class="sd">        newly created :class:`Article` (``POST``), or an error status (400,</span>
+<span class="sd">        403, 405).</span>
+<span class="sd">    :rtype: Response</span>
+<span class="sd">    """</span>
+    <span class="c1"># List all approved articles</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">"GET"</span><span class="p">:</span>
+        <span class="n">articles</span> <span class="o">=</span> <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">approved</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">serializer</span> <span class="o">=</span> <span class="n">ArticleSerializer</span><span class="p">(</span><span class="n">articles</span><span class="p">,</span> <span class="n">many</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">Response</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">serializer</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_200_OK</span><span class="p">)</span>
+
+    <span class="c1"># Create a new article</span>
+    <span class="k">elif</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">"POST"</span><span class="p">:</span>
+        <span class="n">user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+        <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">has_perms</span><span class="p">([</span><span class="s2">"newsletter.add_article"</span><span class="p">]):</span>
+            <span class="n">title</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">)</span>
+            <span class="n">content</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"content"</span><span class="p">)</span>
+            <span class="n">pub_id</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"publisher"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">pub_id</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">publisher</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">publisher</span> <span class="o">=</span> <span class="n">get_publisher</span><span class="p">(</span><span class="n">pub_id</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">title</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">content</span><span class="p">:</span>
+                <span class="n">error</span> <span class="o">=</span> <span class="s2">"Title and Content are required."</span>
+                <span class="k">return</span> <span class="n">Response</span><span class="p">(</span>
+                    <span class="n">data</span><span class="o">=</span><span class="n">error</span><span class="p">,</span>
+                    <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_400_BAD_REQUEST</span><span class="p">,</span>
+                <span class="p">)</span>
+
+            <span class="n">article</span> <span class="o">=</span> <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+                <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span>
+                <span class="n">content</span><span class="o">=</span><span class="n">content</span><span class="p">,</span>
+                <span class="n">author</span><span class="o">=</span><span class="n">user</span><span class="p">,</span>
+                <span class="n">created_at</span><span class="o">=</span><span class="n">timezone</span><span class="o">.</span><span class="n">now</span><span class="p">(),</span>
+                <span class="n">approved</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span>
+            <span class="p">)</span>
+
+            <span class="n">serializer</span> <span class="o">=</span> <span class="n">ArticleSerializer</span><span class="p">(</span><span class="n">article</span><span class="p">)</span>
+
+            <span class="k">return</span> <span class="n">Response</span><span class="p">(</span>
+                <span class="n">data</span><span class="o">=</span><span class="n">serializer</span><span class="o">.</span><span class="n">data</span><span class="p">,</span>
+                <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_201_CREATED</span><span class="p">,</span>
+            <span class="p">)</span>
+
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">error</span> <span class="o">=</span> <span class="s2">"You do not have permission to create articles."</span>
+            <span class="k">return</span> <span class="n">Response</span><span class="p">(</span>
+                <span class="n">data</span><span class="o">=</span><span class="n">error</span><span class="p">,</span>
+                <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_403_FORBIDDEN</span><span class="p">,</span>
+            <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">Response</span><span class="p">(</span>
+            <span class="n">data</span><span class="o">=</span><span class="s2">"Method Not Allowed."</span><span class="p">,</span>
+            <span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_405_METHOD_NOT_ALLOWED</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="view_subscriptions">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.views.view_subscriptions">[docs]</a>
+<span class="nd">@login_required</span><span class="p">(</span><span class="n">login_url</span><span class="o">=</span><span class="n">reverse_lazy</span><span class="p">(</span><span class="s2">"grabsomore:login"</span><span class="p">))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">view_subscriptions</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Render approved articles from the user's subscribed journalists and</span>
+<span class="sd">    publishers.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming authenticated HTTP request.</span>
+<span class="sd">    :return: Rendered ``newsletter/view_subscriptions.html`` template with</span>
+<span class="sd">        matching approved :class:`Article` objects.</span>
+<span class="sd">    :rtype: HttpResponse</span>
+<span class="sd">    """</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+
+    <span class="n">journalists</span> <span class="o">=</span> <span class="n">user</span><span class="o">.</span><span class="n">journalist_subscriptions</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+    <span class="n">publishers</span> <span class="o">=</span> <span class="n">user</span><span class="o">.</span><span class="n">publisher_subscriptions</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+
+    <span class="n">articles</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">select_related</span><span class="p">(</span><span class="s2">"author"</span><span class="p">,</span> <span class="s2">"publisher"</span><span class="p">)</span>
+        <span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+            <span class="n">Q</span><span class="p">(</span><span class="n">author__in</span><span class="o">=</span><span class="n">journalists</span><span class="p">)</span> <span class="o">|</span> <span class="n">Q</span><span class="p">(</span><span class="n">publisher__in</span><span class="o">=</span><span class="n">publishers</span><span class="p">),</span>
+            <span class="n">approved</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="o">.</span><span class="n">distinct</span><span class="p">()</span>
+    <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+        <span class="n">request</span><span class="p">,</span>
+        <span class="s2">"newsletter/view_subscriptions.html"</span><span class="p">,</span>
+        <span class="p">{</span><span class="s2">"articles"</span><span class="p">:</span> <span class="n">articles</span><span class="p">},</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="subscribe_journalist">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.views.subscribe_journalist">[docs]</a>
+<span class="nd">@login_required</span><span class="p">(</span><span class="n">login_url</span><span class="o">=</span><span class="n">reverse_lazy</span><span class="p">(</span><span class="s2">"grabsomore:login"</span><span class="p">))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">subscribe_journalist</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">article_id</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Subscribe a Reader user to the author of a given article.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming authenticated HTTP request.</span>
+<span class="sd">    :param int article_id: Primary key of the :class:`Article` whose author</span>
+<span class="sd">        will be subscribed to.</span>
+<span class="sd">    :return: Redirect to the article list with a success or error message.</span>
+<span class="sd">    :rtype: HttpResponseRedirect</span>
+<span class="sd">    """</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+    <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">role</span> <span class="o">==</span> <span class="s2">"Reader"</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">article</span> <span class="o">=</span> <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">select_related</span><span class="p">(</span><span class="s2">"author"</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                <span class="nb">id</span><span class="o">=</span><span class="n">article_id</span>
+            <span class="p">)</span>
+            <span class="n">journalist</span> <span class="o">=</span> <span class="n">CustomUser</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">article</span><span class="o">.</span><span class="n">author</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+            <span class="n">user</span><span class="o">.</span><span class="n">journalist_subscriptions</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">journalist</span><span class="p">)</span>
+        <span class="k">except</span> <span class="p">(</span><span class="n">Article</span><span class="o">.</span><span class="n">DoesNotExist</span><span class="p">,</span> <span class="n">CustomUser</span><span class="o">.</span><span class="n">DoesNotExist</span><span class="p">):</span>
+            <span class="n">error</span> <span class="o">=</span> <span class="s2">"Article or Journalist not found"</span>
+            <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_articles"</span><span class="p">)</span>
+
+        <span class="n">messages</span><span class="o">.</span><span class="n">success</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Subscribed to </span><span class="si">{</span><span class="n">journalist</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_articles"</span><span class="p">)</span>
+
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="s2">"Do not have permission to subscribe"</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_articles"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="subscribe_publisher">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.views.subscribe_publisher">[docs]</a>
+<span class="nd">@login_required</span><span class="p">(</span><span class="n">login_url</span><span class="o">=</span><span class="n">reverse_lazy</span><span class="p">(</span><span class="s2">"grabsomore:login"</span><span class="p">))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">subscribe_publisher</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">article_id</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Subscribe a Reader user to the publisher associated with a given</span>
+<span class="sd">    article.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming authenticated HTTP request.</span>
+<span class="sd">    :param int article_id: Primary key of the :class:`Article` whose</span>
+<span class="sd">        :class:`Publisher` will be subscribed to.</span>
+<span class="sd">    :return: Redirect to the article list with a success or error message.</span>
+<span class="sd">    :rtype: HttpResponseRedirect</span>
+<span class="sd">    """</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+    <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">role</span> <span class="o">==</span> <span class="s2">"Reader"</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">article</span> <span class="o">=</span> <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">select_related</span><span class="p">(</span><span class="s2">"publisher"</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                <span class="nb">id</span><span class="o">=</span><span class="n">article_id</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">article</span><span class="o">.</span><span class="n">publisher</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">error</span> <span class="o">=</span> <span class="s2">"Publisher does not exist"</span>
+                <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_articles"</span><span class="p">)</span>
+
+            <span class="n">user</span><span class="o">.</span><span class="n">publisher_subscriptions</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">article</span><span class="o">.</span><span class="n">publisher</span><span class="p">)</span>
+
+        <span class="k">except</span> <span class="n">Article</span><span class="o">.</span><span class="n">DoesNotExist</span><span class="p">:</span>
+            <span class="n">error</span> <span class="o">=</span> <span class="s2">"Article not found"</span>
+            <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_articles"</span><span class="p">)</span>
+
+        <span class="n">messages</span><span class="o">.</span><span class="n">success</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Subscribed to </span><span class="si">{</span><span class="n">article</span><span class="o">.</span><span class="n">publisher</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_articles"</span><span class="p">)</span>
+
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="s2">"Do not have permission to subscribe."</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_articles"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="create_article">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.views.create_article">[docs]</a>
+<span class="nd">@login_required</span><span class="p">(</span><span class="n">login_url</span><span class="o">=</span><span class="n">reverse_lazy</span><span class="p">(</span><span class="s2">"grabsomore:login"</span><span class="p">))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">create_article</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Display the article creation form and handle new article submissions.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming authenticated HTTP request.</span>
+<span class="sd">    :return: Rendered creation form on ``GET``, or a redirect to the article</span>
+<span class="sd">        list on ``POST`` or permission failure.</span>
+<span class="sd">    :rtype: HttpResponse | HttpResponseRedirect</span>
+<span class="sd">    """</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+    <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">has_perms</span><span class="p">([</span><span class="s2">"newsletter.add_article"</span><span class="p">]):</span>
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">"POST"</span><span class="p">:</span>
+            <span class="n">title</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">)</span>
+            <span class="n">content</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"content"</span><span class="p">)</span>
+            <span class="n">pub_id</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"publisher"</span><span class="p">)</span>
+
+            <span class="n">publisher</span> <span class="o">=</span> <span class="n">get_publisher</span><span class="p">(</span><span class="n">pub_id</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">title</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">content</span><span class="p">:</span>
+                <span class="n">error</span> <span class="o">=</span> <span class="s2">"Title and Content are required."</span>
+                <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:create_article"</span><span class="p">)</span>
+
+            <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+                <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span>
+                <span class="n">content</span><span class="o">=</span><span class="n">content</span><span class="p">,</span>
+                <span class="n">author</span><span class="o">=</span><span class="n">user</span><span class="p">,</span>
+                <span class="n">created_at</span><span class="o">=</span><span class="n">timezone</span><span class="o">.</span><span class="n">now</span><span class="p">(),</span>
+                <span class="n">approved</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                <span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">,</span>
+            <span class="p">)</span>
+
+            <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="n">reverse</span><span class="p">(</span><span class="s2">"newsletter:list_articles"</span><span class="p">))</span>
+
+        <span class="c1"># Render the creation form on initial GET request</span>
+        <span class="n">publishers</span> <span class="o">=</span> <span class="n">Publisher</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+            <span class="n">request</span><span class="p">,</span>
+            <span class="s2">"newsletter/create_article.html"</span><span class="p">,</span>
+            <span class="p">{</span><span class="s2">"publishers"</span><span class="p">:</span> <span class="n">publishers</span><span class="p">},</span>
+        <span class="p">)</span>
+
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="s2">"You do not have permission to create articles."</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_articles"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="delete_article">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.views.delete_article">[docs]</a>
+<span class="nd">@login_required</span><span class="p">(</span><span class="n">login_url</span><span class="o">=</span><span class="n">reverse_lazy</span><span class="p">(</span><span class="s2">"grabsomore:login"</span><span class="p">))</span>
+<span class="nd">@require_POST</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">delete_article</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">article_id</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Delete an article if the user has permission and ownership or editor</span>
+<span class="sd">    rights.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming authenticated ``POST`` request.</span>
+<span class="sd">    :param int article_id: Primary key of the :class:`Article` to delete.</span>
+<span class="sd">    :return: Redirect to the article list, or rendered list template with an</span>
+<span class="sd">        error if the article is missing.</span>
+<span class="sd">    :rtype: HttpResponse | HttpResponseRedirect</span>
+<span class="sd">    """</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+    <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">has_perms</span><span class="p">([</span><span class="s2">"newsletter.delete_article"</span><span class="p">]):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">article</span> <span class="o">=</span> <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">article_id</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">check_can_edit</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">article</span><span class="p">):</span>
+                <span class="n">article</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
+                <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+                    <span class="n">reverse</span><span class="p">(</span><span class="s2">"newsletter:list_articles"</span><span class="p">)</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">error</span> <span class="o">=</span> <span class="s2">"You do not have permission to delete this article."</span>
+                <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_articles"</span><span class="p">)</span>
+
+        <span class="k">except</span> <span class="n">Article</span><span class="o">.</span><span class="n">DoesNotExist</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+                <span class="n">request</span><span class="p">,</span>
+                <span class="s2">"newsletter/list_articles.html"</span><span class="p">,</span>
+                <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="s2">"The article does not exist."</span><span class="p">},</span>
+            <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="s2">"You do not have permission to delete this article."</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_articles"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="edit_article">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.views.edit_article">[docs]</a>
+<span class="nd">@login_required</span><span class="p">(</span><span class="n">login_url</span><span class="o">=</span><span class="n">reverse_lazy</span><span class="p">(</span><span class="s2">"grabsomore:login"</span><span class="p">))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">edit_article</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">article_id</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Display the edit form for an article and process updates or approval.</span>
+
+<span class="sd">    If an Editor submits changes to an unapproved article,</span>
+<span class="sd">    :func:`approve_article` is triggered automatically.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming authenticated HTTP request.</span>
+<span class="sd">    :param int article_id: Primary key of the :class:`Article` to edit.</span>
+<span class="sd">    :return: Rendered edit form on ``GET``, or a redirect to the article list</span>
+<span class="sd">        after saving or on error.</span>
+<span class="sd">    :rtype: HttpResponse | HttpResponseRedirect</span>
+<span class="sd">    """</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+
+    <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">has_perms</span><span class="p">([</span><span class="s2">"newsletter.change_article"</span><span class="p">]):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">article</span> <span class="o">=</span> <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">select_related</span><span class="p">(</span>
+                <span class="s2">"author"</span><span class="p">,</span> <span class="s2">"publisher"</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">article_id</span><span class="p">)</span>
+        <span class="k">except</span> <span class="n">Article</span><span class="o">.</span><span class="n">DoesNotExist</span><span class="p">:</span>
+            <span class="n">error</span> <span class="o">=</span> <span class="s2">"The article does not exist."</span>
+            <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_articles"</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">check_can_edit</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">article</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">"POST"</span><span class="p">:</span>
+                <span class="n">new_title</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"new_title"</span><span class="p">)</span>
+                <span class="n">new_content</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"new_content"</span><span class="p">)</span>
+                <span class="n">pub_id</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"publisher"</span><span class="p">)</span>
+                <span class="n">publisher</span> <span class="o">=</span> <span class="n">get_publisher</span><span class="p">(</span><span class="n">pub_id</span><span class="p">)</span>
+
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">new_title</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">new_content</span><span class="p">:</span>
+                    <span class="n">error</span> <span class="o">=</span> <span class="s2">"Title and Content are required."</span>
+                    <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+                    <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_articles"</span><span class="p">)</span>
+
+                <span class="n">article</span><span class="o">.</span><span class="n">title</span> <span class="o">=</span> <span class="n">new_title</span>
+                <span class="n">article</span><span class="o">.</span><span class="n">content</span> <span class="o">=</span> <span class="n">new_content</span>
+                <span class="n">article</span><span class="o">.</span><span class="n">publisher</span> <span class="o">=</span> <span class="n">publisher</span>
+
+                <span class="c1"># Automatically approve if submitted by an eligible Editor</span>
+                <span class="k">if</span> <span class="n">check_can_approve</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">article</span><span class="p">):</span>
+                    <span class="n">approve_article</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">article</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">article</span><span class="o">.</span><span class="n">save</span><span class="p">()</span>
+
+                <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="n">reverse</span><span class="p">(</span><span class="s2">"newsletter:list_articles"</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">error</span> <span class="o">=</span> <span class="s2">"You do not have permission to edit this article."</span>
+            <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_articles"</span><span class="p">)</span>
+
+        <span class="c1"># Render the edit form on initial GET request</span>
+        <span class="n">publishers</span> <span class="o">=</span> <span class="n">Publisher</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">exclude</span><span class="p">(</span><span class="n">pk</span><span class="o">=</span><span class="n">article</span><span class="o">.</span><span class="n">publisher_id</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+            <span class="n">request</span><span class="p">,</span>
+            <span class="s2">"newsletter/edit_article.html"</span><span class="p">,</span>
+            <span class="p">{</span>
+                <span class="s2">"article"</span><span class="p">:</span> <span class="n">article</span><span class="p">,</span>
+                <span class="s2">"publishers"</span><span class="p">:</span> <span class="n">publishers</span><span class="p">,</span>
+            <span class="p">},</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="s2">"You do not have permission to edit articles."</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_articles"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="list_articles">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.views.list_articles">[docs]</a>
+<span class="nd">@login_required</span><span class="p">(</span><span class="n">login_url</span><span class="o">=</span><span class="n">reverse_lazy</span><span class="p">(</span><span class="s2">"grabsomore:login"</span><span class="p">))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">list_articles</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Display a role-filtered list of articles available to the current user.</span>
+
+<span class="sd">    Journalists see their own articles, Editors see all articles, and Readers</span>
+<span class="sd">    see only approved articles.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming authenticated HTTP request.</span>
+<span class="sd">    :return: Rendered ``newsletter/list_articles.html`` template, or</span>
+<span class="sd">        ``grabsomore/welcome.html`` with an error if the user lacks view</span>
+<span class="sd">        permissions.</span>
+<span class="sd">    :rtype: HttpResponse</span>
+<span class="sd">    """</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+
+    <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">has_perms</span><span class="p">([</span><span class="s2">"newsletter.view_article"</span><span class="p">]):</span>
+        <span class="n">edit_perm</span> <span class="o">=</span> <span class="kc">False</span>
+
+        <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">has_perms</span><span class="p">([</span><span class="s2">"newsletter.change_article"</span><span class="p">]):</span>
+            <span class="n">edit_perm</span> <span class="o">=</span> <span class="kc">True</span>
+
+            <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">role</span> <span class="o">==</span> <span class="s2">"Journalist"</span><span class="p">:</span>
+                <span class="n">articles</span> <span class="o">=</span> <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">select_related</span><span class="p">(</span>
+                    <span class="s2">"author"</span><span class="p">,</span> <span class="s2">"publisher"</span>
+                <span class="p">)</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">author</span><span class="o">=</span><span class="n">user</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">articles</span> <span class="o">=</span> <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">select_related</span><span class="p">(</span>
+                    <span class="s2">"author"</span><span class="p">,</span> <span class="s2">"publisher"</span>
+                <span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">articles</span> <span class="o">=</span> <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">select_related</span><span class="p">(</span>
+                <span class="s2">"author"</span><span class="p">,</span> <span class="s2">"publisher"</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">approved</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+        <span class="n">create_perm</span> <span class="o">=</span> <span class="n">user</span><span class="o">.</span><span class="n">has_perms</span><span class="p">([</span><span class="s2">"newsletter.add_article"</span><span class="p">])</span>
+
+        <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+            <span class="n">request</span><span class="p">,</span>
+            <span class="s2">"newsletter/list_articles.html"</span><span class="p">,</span>
+            <span class="p">{</span>
+                <span class="s2">"articles"</span><span class="p">:</span> <span class="n">articles</span><span class="p">,</span>
+                <span class="s2">"edit_perm"</span><span class="p">:</span> <span class="n">edit_perm</span><span class="p">,</span>
+                <span class="s2">"create_perm"</span><span class="p">:</span> <span class="n">create_perm</span><span class="p">,</span>
+            <span class="p">},</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+            <span class="n">request</span><span class="p">,</span>
+            <span class="s2">"grabsomore/welcome.html"</span><span class="p">,</span>
+            <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="s2">"You do not have permission to view articles."</span><span class="p">},</span>
+        <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="display_article">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.views.display_article">[docs]</a>
+<span class="nd">@login_required</span><span class="p">(</span><span class="n">login_url</span><span class="o">=</span><span class="n">reverse_lazy</span><span class="p">(</span><span class="s2">"grabsomore:login"</span><span class="p">))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">display_article</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">article_id</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Render the detail page for a single article if the user may view it.</span>
+
+<span class="sd">    Readers can only view approved articles; Journalists and Editors can view</span>
+<span class="sd">    articles they have edit access to.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming authenticated HTTP request.</span>
+<span class="sd">    :param int article_id: Primary key of the :class:`Article` to display.</span>
+<span class="sd">    :return: Rendered ``newsletter/article.html`` template, or a redirect to</span>
+<span class="sd">        the article list if not found or not permitted.</span>
+<span class="sd">    :rtype: HttpResponse | HttpResponseRedirect</span>
+<span class="sd">    """</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">article</span> <span class="o">=</span> <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">select_related</span><span class="p">(</span><span class="s2">"author"</span><span class="p">,</span> <span class="s2">"publisher"</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+            <span class="nb">id</span><span class="o">=</span><span class="n">article_id</span>
+        <span class="p">)</span>
+    <span class="k">except</span> <span class="n">Article</span><span class="o">.</span><span class="n">DoesNotExist</span><span class="p">:</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="s2">"Article not found."</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_articles"</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">role</span> <span class="o">==</span> <span class="s2">"Reader"</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">article</span><span class="o">.</span><span class="n">approved</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+                <span class="n">request</span><span class="p">,</span> <span class="s2">"newsletter/article.html"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"article"</span><span class="p">:</span> <span class="n">article</span><span class="p">}</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">error</span> <span class="o">=</span> <span class="s2">"Article not found."</span>
+            <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_articles"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">check_can_edit</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">article</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+                <span class="n">request</span><span class="p">,</span> <span class="s2">"newsletter/article.html"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"article"</span><span class="p">:</span> <span class="n">article</span><span class="p">}</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">error</span> <span class="o">=</span> <span class="s2">"Article not found."</span>
+            <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_articles"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="create_newsletter">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.views.create_newsletter">[docs]</a>
+<span class="nd">@login_required</span><span class="p">(</span><span class="n">login_url</span><span class="o">=</span><span class="n">reverse_lazy</span><span class="p">(</span><span class="s2">"grabsomore:login"</span><span class="p">))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">create_newsletter</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Display the newsletter creation form and handle new newsletter</span>
+<span class="sd">    submissions.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming authenticated HTTP request.</span>
+<span class="sd">    :return: Rendered creation form on ``GET``, or a redirect to the</span>
+<span class="sd">        newsletter list on ``POST`` or permission failure.</span>
+<span class="sd">    :rtype: HttpResponse | HttpResponseRedirect</span>
+<span class="sd">    """</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+    <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">has_perms</span><span class="p">([</span><span class="s2">"newsletter.add_newsletter"</span><span class="p">]):</span>
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">"POST"</span><span class="p">:</span>
+            <span class="n">title</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">)</span>
+            <span class="n">description</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"description"</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">title</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">description</span><span class="p">:</span>
+                <span class="n">error</span> <span class="o">=</span> <span class="s2">"Title and Description are required."</span>
+                <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:create_newsletter"</span><span class="p">)</span>
+
+            <span class="n">Newsletter</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+                <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span>
+                <span class="n">description</span><span class="o">=</span><span class="n">description</span><span class="p">,</span>
+                <span class="n">author</span><span class="o">=</span><span class="n">user</span><span class="p">,</span>
+                <span class="n">created_at</span><span class="o">=</span><span class="n">timezone</span><span class="o">.</span><span class="n">now</span><span class="p">(),</span>
+            <span class="p">)</span>
+
+            <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="n">reverse</span><span class="p">(</span><span class="s2">"newsletter:list_newsletters"</span><span class="p">))</span>
+
+        <span class="c1"># Render the creation form on initial GET request</span>
+        <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">"newsletter/create_newsletter.html"</span><span class="p">)</span>
+
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="s2">"You do not have permission to create newsletters."</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_newsletters"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="delete_newsletter">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.views.delete_newsletter">[docs]</a>
+<span class="nd">@login_required</span><span class="p">(</span><span class="n">login_url</span><span class="o">=</span><span class="n">reverse_lazy</span><span class="p">(</span><span class="s2">"grabsomore:login"</span><span class="p">))</span>
+<span class="nd">@require_POST</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">delete_newsletter</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">newsletter_id</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Delete a newsletter if the user has permission and ownership or editor</span>
+<span class="sd">    rights.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming authenticated ``POST`` request.</span>
+<span class="sd">    :param int newsletter_id: Primary key of the :class:`Newsletter` to</span>
+<span class="sd">        delete.</span>
+<span class="sd">    :return: Redirect to the newsletter list with an error message if deletion</span>
+<span class="sd">        fails or is unauthorized.</span>
+<span class="sd">    :rtype: HttpResponseRedirect</span>
+<span class="sd">    """</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+    <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">has_perms</span><span class="p">([</span><span class="s2">"newsletter.delete_newsletter"</span><span class="p">]):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">newsletter</span> <span class="o">=</span> <span class="n">Newsletter</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">newsletter_id</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">check_can_edit</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">newsletter</span><span class="p">):</span>
+                <span class="n">newsletter</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
+                <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span>
+                    <span class="n">reverse</span><span class="p">(</span><span class="s2">"newsletter:list_newsletters"</span><span class="p">)</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">error</span> <span class="o">=</span> <span class="s2">"You do not have permission to delete this newsletter."</span>
+                <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_newsletters"</span><span class="p">)</span>
+
+        <span class="k">except</span> <span class="n">Newsletter</span><span class="o">.</span><span class="n">DoesNotExist</span><span class="p">:</span>
+            <span class="n">error</span> <span class="o">=</span> <span class="s2">"The newsletter does not exist."</span>
+            <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_newsletters"</span><span class="p">)</span>
+
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="s2">"You do not have permission to delete newsletters."</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_newsletters"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="edit_newsletter">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.views.edit_newsletter">[docs]</a>
+<span class="nd">@login_required</span><span class="p">(</span><span class="n">login_url</span><span class="o">=</span><span class="n">reverse_lazy</span><span class="p">(</span><span class="s2">"grabsomore:login"</span><span class="p">))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">edit_newsletter</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">newsletter_id</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Display the edit form for a newsletter and handle title, description,</span>
+<span class="sd">    or article updates.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming authenticated HTTP request.</span>
+<span class="sd">    :param int newsletter_id: Primary key of the :class:`Newsletter` to edit.</span>
+<span class="sd">    :return: Rendered edit form on ``GET``, or a redirect to the newsletter</span>
+<span class="sd">        list after saving or on error.</span>
+<span class="sd">    :rtype: HttpResponse | HttpResponseRedirect</span>
+<span class="sd">    """</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+    <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">has_perms</span><span class="p">([</span><span class="s2">"newsletter.change_newsletter"</span><span class="p">]):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">newsletter</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">Newsletter</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">select_related</span><span class="p">(</span><span class="s2">"author"</span><span class="p">)</span>
+                <span class="o">.</span><span class="n">prefetch_related</span><span class="p">(</span><span class="s2">"articles"</span><span class="p">)</span>
+                <span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">newsletter_id</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="n">articles</span> <span class="o">=</span> <span class="n">newsletter</span><span class="o">.</span><span class="n">articles</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">approved</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+        <span class="k">except</span> <span class="n">Newsletter</span><span class="o">.</span><span class="n">DoesNotExist</span><span class="p">:</span>
+            <span class="n">error</span> <span class="o">=</span> <span class="s2">"The newsletter does not exist."</span>
+            <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_newsletters"</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">check_can_edit</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">newsletter</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">"POST"</span><span class="p">:</span>
+                <span class="n">new_title</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"new_title"</span><span class="p">)</span>
+                <span class="n">new_description</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"new_description"</span><span class="p">)</span>
+                <span class="n">article</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"articles"</span><span class="p">)</span>
+
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">new_title</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">new_description</span><span class="p">:</span>
+                    <span class="n">error</span> <span class="o">=</span> <span class="s2">"Title and Description are required."</span>
+                    <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+                    <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_newsletters"</span><span class="p">)</span>
+
+                <span class="n">newsletter</span><span class="o">.</span><span class="n">title</span> <span class="o">=</span> <span class="n">new_title</span>
+                <span class="n">newsletter</span><span class="o">.</span><span class="n">description</span> <span class="o">=</span> <span class="n">new_description</span>
+                <span class="k">if</span> <span class="n">article</span> <span class="o">!=</span> <span class="s2">"none"</span><span class="p">:</span>
+                    <span class="n">newsletter</span><span class="o">.</span><span class="n">articles</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">article</span><span class="p">)</span>
+                <span class="n">newsletter</span><span class="o">.</span><span class="n">save</span><span class="p">()</span>
+
+                <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="n">reverse</span><span class="p">(</span><span class="s2">"newsletter:list_newsletters"</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">error</span> <span class="o">=</span> <span class="s2">"You do not have permission to edit this newsletter."</span>
+            <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_newsletters"</span><span class="p">)</span>
+
+        <span class="c1"># Render the edit form on initial GET request</span>
+        <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+            <span class="n">request</span><span class="p">,</span>
+            <span class="s2">"newsletter/edit_newsletter.html"</span><span class="p">,</span>
+            <span class="p">{</span>
+                <span class="s2">"newsletter"</span><span class="p">:</span> <span class="n">newsletter</span><span class="p">,</span>
+                <span class="s2">"articles"</span><span class="p">:</span> <span class="n">articles</span><span class="p">,</span>
+            <span class="p">},</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="s2">"You do not have permission to edit newsletters."</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_newsletters"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="list_newsletters">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.views.list_newsletters">[docs]</a>
+<span class="nd">@login_required</span><span class="p">(</span><span class="n">login_url</span><span class="o">=</span><span class="n">reverse_lazy</span><span class="p">(</span><span class="s2">"grabsomore:login"</span><span class="p">))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">list_newsletters</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Display a role-filtered list of newsletters available to the current</span>
+<span class="sd">    user.</span>
+
+<span class="sd">    Journalists see only their own newsletters, while Editors and Readers see</span>
+<span class="sd">    all newsletters.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming authenticated HTTP request.</span>
+<span class="sd">    :return: Rendered ``newsletter/list_newsletters.html`` template, or a</span>
+<span class="sd">        redirect to the welcome page if the user lacks view permissions.</span>
+<span class="sd">    :rtype: HttpResponse | HttpResponseRedirect</span>
+<span class="sd">    """</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+
+    <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">has_perms</span><span class="p">([</span><span class="s2">"newsletter.view_newsletter"</span><span class="p">]):</span>
+        <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">role</span> <span class="o">==</span> <span class="s2">"Journalist"</span><span class="p">:</span>
+            <span class="n">newsletters</span> <span class="o">=</span> <span class="n">Newsletter</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">select_related</span><span class="p">(</span><span class="s2">"author"</span><span class="p">)</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+                <span class="n">author</span><span class="o">=</span><span class="n">user</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">newsletters</span> <span class="o">=</span> <span class="n">Newsletter</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">select_related</span><span class="p">(</span><span class="s2">"author"</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+
+        <span class="n">edit_perm</span> <span class="o">=</span> <span class="n">user</span><span class="o">.</span><span class="n">has_perms</span><span class="p">([</span><span class="s2">"newsletter.change_newsletter"</span><span class="p">])</span>
+        <span class="n">create_perm</span> <span class="o">=</span> <span class="n">user</span><span class="o">.</span><span class="n">has_perms</span><span class="p">([</span><span class="s2">"newsletter.add_newsletter"</span><span class="p">])</span>
+
+        <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+            <span class="n">request</span><span class="p">,</span>
+            <span class="s2">"newsletter/list_newsletters.html"</span><span class="p">,</span>
+            <span class="p">{</span>
+                <span class="s2">"newsletters"</span><span class="p">:</span> <span class="n">newsletters</span><span class="p">,</span>
+                <span class="s2">"edit_perm"</span><span class="p">:</span> <span class="n">edit_perm</span><span class="p">,</span>
+                <span class="s2">"create_perm"</span><span class="p">:</span> <span class="n">create_perm</span><span class="p">,</span>
+            <span class="p">},</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="s2">"You do not have permission to view newsletters."</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"grabsomore:welcome"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="display_newsletter">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.views.display_newsletter">[docs]</a>
+<span class="nd">@login_required</span><span class="p">(</span><span class="n">login_url</span><span class="o">=</span><span class="n">reverse_lazy</span><span class="p">(</span><span class="s2">"grabsomore:login"</span><span class="p">))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">display_newsletter</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">newsletter_id</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Render the detail page for a newsletter and its associated articles.</span>
+
+<span class="sd">    Editors and the newsletter's author see all attached articles; Readers see</span>
+<span class="sd">    only approved articles.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming authenticated HTTP request.</span>
+<span class="sd">    :param int newsletter_id: Primary key of the :class:`Newsletter` to</span>
+<span class="sd">        display.</span>
+<span class="sd">    :return: Rendered ``newsletter/newsletter.html`` template, or a redirect</span>
+<span class="sd">        to the newsletter list if missing or unauthorized.</span>
+<span class="sd">    :rtype: HttpResponse | HttpResponseRedirect</span>
+<span class="sd">    """</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">newsletter</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">Newsletter</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">select_related</span><span class="p">(</span><span class="s2">"author"</span><span class="p">)</span>
+            <span class="o">.</span><span class="n">prefetch_related</span><span class="p">(</span><span class="s2">"articles"</span><span class="p">)</span>
+            <span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">newsletter_id</span><span class="p">)</span>
+        <span class="p">)</span>
+    <span class="k">except</span> <span class="n">Newsletter</span><span class="o">.</span><span class="n">DoesNotExist</span><span class="p">:</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="s2">"Newsletter does not exist."</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_newsletters"</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">check_can_edit</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">newsletter</span><span class="p">):</span>
+        <span class="n">articles</span> <span class="o">=</span> <span class="n">newsletter</span><span class="o">.</span><span class="n">articles</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+            <span class="n">request</span><span class="p">,</span>
+            <span class="s2">"newsletter/newsletter.html"</span><span class="p">,</span>
+            <span class="p">{</span><span class="s2">"newsletter"</span><span class="p">:</span> <span class="n">newsletter</span><span class="p">,</span> <span class="s2">"articles"</span><span class="p">:</span> <span class="n">articles</span><span class="p">},</span>
+        <span class="p">)</span>
+    <span class="k">elif</span> <span class="n">user</span><span class="o">.</span><span class="n">role</span> <span class="o">==</span> <span class="s2">"Reader"</span><span class="p">:</span>
+        <span class="n">articles</span> <span class="o">=</span> <span class="n">newsletter</span><span class="o">.</span><span class="n">articles</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">approved</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+            <span class="n">request</span><span class="p">,</span>
+            <span class="s2">"newsletter/newsletter.html"</span><span class="p">,</span>
+            <span class="p">{</span><span class="s2">"newsletter"</span><span class="p">:</span> <span class="n">newsletter</span><span class="p">,</span> <span class="s2">"articles"</span><span class="p">:</span> <span class="n">articles</span><span class="p">},</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="s2">"Newsletter not found."</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_newsletters"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="add_article">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.views.add_article">[docs]</a>
+<span class="nd">@login_required</span><span class="p">(</span><span class="n">login_url</span><span class="o">=</span><span class="n">reverse_lazy</span><span class="p">(</span><span class="s2">"grabsomore:login"</span><span class="p">))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">add_article</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">newsletter_id</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Display selectable articles and attach chosen articles to a newsletter.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming authenticated HTTP request.</span>
+<span class="sd">    :param int newsletter_id: Primary key of the target :class:`Newsletter`.</span>
+<span class="sd">    :return: Rendered selection form on ``GET``, or a redirect to the</span>
+<span class="sd">        newsletter list on ``POST`` or error.</span>
+<span class="sd">    :rtype: HttpResponse | HttpResponseRedirect</span>
+<span class="sd">    """</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+    <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">has_perms</span><span class="p">([</span><span class="s2">"newsletter.change_newsletter"</span><span class="p">]):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">newsletter</span> <span class="o">=</span> <span class="n">Newsletter</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">newsletter_id</span><span class="p">)</span>
+            <span class="c1"># Exclude articles already attached to the newsletter</span>
+            <span class="n">all_articles</span> <span class="o">=</span> <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">exclude</span><span class="p">(</span>
+                <span class="n">id__in</span><span class="o">=</span><span class="n">newsletter</span><span class="o">.</span><span class="n">articles</span><span class="o">.</span><span class="n">values_list</span><span class="p">(</span><span class="s2">"id"</span><span class="p">,</span> <span class="n">flat</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+        <span class="k">except</span> <span class="n">Newsletter</span><span class="o">.</span><span class="n">DoesNotExist</span><span class="p">:</span>
+            <span class="n">error</span> <span class="o">=</span> <span class="s2">"The newsletter does not exist."</span>
+            <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_newsletters"</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">"POST"</span><span class="p">:</span>
+            <span class="n">article_ids</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">getlist</span><span class="p">(</span><span class="s2">"articles"</span><span class="p">)</span>
+            <span class="n">new_articles</span> <span class="o">=</span> <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">id__in</span><span class="o">=</span><span class="n">article_ids</span><span class="p">)</span>
+            <span class="n">newsletter</span><span class="o">.</span><span class="n">articles</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="o">*</span><span class="n">new_articles</span><span class="p">)</span>
+
+            <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="n">reverse</span><span class="p">(</span><span class="s2">"newsletter:list_newsletters"</span><span class="p">))</span>
+
+        <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+            <span class="n">request</span><span class="p">,</span>
+            <span class="s2">"newsletter/add_article.html"</span><span class="p">,</span>
+            <span class="p">{</span>
+                <span class="s2">"newsletter"</span><span class="p">:</span> <span class="n">newsletter</span><span class="p">,</span>
+                <span class="s2">"all_articles"</span><span class="p">:</span> <span class="n">all_articles</span><span class="p">,</span>
+            <span class="p">},</span>
+        <span class="p">)</span>
+
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="s2">"You do not have permission to edit newsletters."</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_newsletters"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="create_publisher">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.views.create_publisher">[docs]</a>
+<span class="nd">@login_required</span><span class="p">(</span><span class="n">login_url</span><span class="o">=</span><span class="n">reverse_lazy</span><span class="p">(</span><span class="s2">"grabsomore:login"</span><span class="p">))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">create_publisher</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Display the publisher creation form and create a new :class:`Publisher`</span>
+<span class="sd">    record.</span>
+
+<span class="sd">    Associates the newly created publisher with the requesting user inside an</span>
+<span class="sd">    atomic database transaction.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming authenticated HTTP request.</span>
+<span class="sd">    :return: Rendered creation form on ``GET``, or a redirect to the</span>
+<span class="sd">        publisher list (or back to form on error).</span>
+<span class="sd">    :rtype: HttpResponse | HttpResponseRedirect</span>
+<span class="sd">    """</span>
+    <span class="n">current_user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+    <span class="k">if</span> <span class="n">current_user</span><span class="o">.</span><span class="n">has_perms</span><span class="p">([</span><span class="s2">"newsletter.add_publisher"</span><span class="p">]):</span>
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">"POST"</span><span class="p">:</span>
+            <span class="n">name</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">name</span><span class="p">:</span>
+                <span class="n">error</span> <span class="o">=</span> <span class="s2">"Name is required."</span>
+                <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:create_publisher"</span><span class="p">)</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="k">with</span> <span class="n">transaction</span><span class="o">.</span><span class="n">atomic</span><span class="p">():</span>
+                    <span class="n">Publisher</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+                        <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
+                        <span class="n">creator</span><span class="o">=</span><span class="n">current_user</span><span class="p">,</span>
+                    <span class="p">)</span>
+                    <span class="n">current_user</span><span class="o">.</span><span class="n">publisher</span><span class="o">.</span><span class="n">add</span><span class="p">(</span>
+                        <span class="n">Publisher</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
+                    <span class="p">)</span>
+                    <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="n">reverse</span><span class="p">(</span><span class="s2">"newsletter:list_publishers"</span><span class="p">))</span>
+
+            <span class="k">except</span> <span class="n">IntegrityError</span><span class="p">:</span>
+                <span class="n">error</span> <span class="o">=</span> <span class="s2">"Publisher with this name already exists."</span>
+                <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:create_publisher"</span><span class="p">)</span>
+
+        <span class="c1"># Render the creation form on initial GET request</span>
+        <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">"newsletter/create_publisher.html"</span><span class="p">)</span>
+
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="s2">"You do not have permission to create publishers."</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_publishers"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="edit_publisher">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.views.edit_publisher">[docs]</a>
+<span class="nd">@login_required</span><span class="p">(</span><span class="n">login_url</span><span class="o">=</span><span class="n">reverse_lazy</span><span class="p">(</span><span class="s2">"grabsomore:login"</span><span class="p">))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">edit_publisher</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">publisher_id</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Display the edit form for a publisher and update its name or staff</span>
+<span class="sd">    members.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming authenticated HTTP request.</span>
+<span class="sd">    :param int publisher_id: Primary key of the :class:`Publisher` to edit.</span>
+<span class="sd">    :return: Rendered edit form on ``GET``, or a redirect to the publisher</span>
+<span class="sd">        list after saving or on error.</span>
+<span class="sd">    :rtype: HttpResponse | HttpResponseRedirect</span>
+<span class="sd">    """</span>
+    <span class="n">current_user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+    <span class="k">if</span> <span class="n">current_user</span><span class="o">.</span><span class="n">has_perms</span><span class="p">([</span><span class="s2">"newsletter.change_publisher"</span><span class="p">]):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">publisher</span> <span class="o">=</span> <span class="n">Publisher</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">publisher_id</span><span class="p">)</span>
+            <span class="n">users</span> <span class="o">=</span> <span class="n">CustomUser</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="o">.</span><span class="n">pk</span><span class="p">)</span>
+        <span class="k">except</span> <span class="n">Publisher</span><span class="o">.</span><span class="n">DoesNotExist</span><span class="p">:</span>
+            <span class="n">error</span> <span class="o">=</span> <span class="s2">"The publisher does not exist."</span>
+            <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_publishers"</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">"POST"</span><span class="p">:</span>
+            <span class="n">new_name</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"new_name"</span><span class="p">)</span>
+            <span class="n">remove_publisher</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"users"</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">new_name</span><span class="p">:</span>
+                <span class="n">error</span> <span class="o">=</span> <span class="s2">"Name is required."</span>
+                <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_publishers"</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="n">remove_publisher</span> <span class="o">!=</span> <span class="s2">"none"</span><span class="p">:</span>
+                <span class="n">user</span> <span class="o">=</span> <span class="n">CustomUser</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">remove_publisher</span><span class="p">)</span>
+                <span class="n">user</span><span class="o">.</span><span class="n">publisher</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">publisher</span><span class="p">)</span>
+
+            <span class="n">publisher</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="n">new_name</span>
+            <span class="n">publisher</span><span class="o">.</span><span class="n">save</span><span class="p">()</span>
+
+            <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="n">reverse</span><span class="p">(</span><span class="s2">"newsletter:list_publishers"</span><span class="p">))</span>
+
+        <span class="c1"># Render the edit form on initial GET request</span>
+        <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+            <span class="n">request</span><span class="p">,</span>
+            <span class="s2">"newsletter/edit_publisher.html"</span><span class="p">,</span>
+            <span class="p">{</span><span class="s2">"publisher"</span><span class="p">:</span> <span class="n">publisher</span><span class="p">,</span> <span class="s2">"users"</span><span class="p">:</span> <span class="n">users</span><span class="p">},</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="s2">"You do not have permission to edit publishers."</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_publishers"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="list_publishers">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.views.list_publishers">[docs]</a>
+<span class="nd">@login_required</span><span class="p">(</span><span class="n">login_url</span><span class="o">=</span><span class="n">reverse_lazy</span><span class="p">(</span><span class="s2">"grabsomore:login"</span><span class="p">))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">list_publishers</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Display a list of publishers created by the current user.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming authenticated HTTP request.</span>
+<span class="sd">    :return: Rendered ``newsletter/list_publishers.html`` template, or a</span>
+<span class="sd">        redirect to the welcome page if the user lacks view permissions.</span>
+<span class="sd">    :rtype: HttpResponse | HttpResponseRedirect</span>
+<span class="sd">    """</span>
+    <span class="n">current_user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+
+    <span class="k">if</span> <span class="n">current_user</span><span class="o">.</span><span class="n">has_perms</span><span class="p">([</span><span class="s2">"newsletter.view_publisher"</span><span class="p">]):</span>
+        <span class="n">publishers</span> <span class="o">=</span> <span class="n">Publisher</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">creator</span><span class="o">=</span><span class="n">current_user</span><span class="p">)</span>
+        <span class="n">edit_perm</span> <span class="o">=</span> <span class="n">current_user</span><span class="o">.</span><span class="n">has_perms</span><span class="p">([</span><span class="s2">"newsletter.change_publisher"</span><span class="p">])</span>
+        <span class="n">create_perm</span> <span class="o">=</span> <span class="n">current_user</span><span class="o">.</span><span class="n">has_perms</span><span class="p">([</span><span class="s2">"newsletter.add_publisher"</span><span class="p">])</span>
+
+        <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+            <span class="n">request</span><span class="p">,</span>
+            <span class="s2">"newsletter/list_publishers.html"</span><span class="p">,</span>
+            <span class="p">{</span>
+                <span class="s2">"publishers"</span><span class="p">:</span> <span class="n">publishers</span><span class="p">,</span>
+                <span class="s2">"edit_perm"</span><span class="p">:</span> <span class="n">edit_perm</span><span class="p">,</span>
+                <span class="s2">"create_perm"</span><span class="p">:</span> <span class="n">create_perm</span><span class="p">,</span>
+            <span class="p">},</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="s2">"You do not have permission to view publishers."</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"grabsomore:welcome"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="delete_publisher">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.views.delete_publisher">[docs]</a>
+<span class="nd">@login_required</span><span class="p">(</span><span class="n">login_url</span><span class="o">=</span><span class="n">reverse_lazy</span><span class="p">(</span><span class="s2">"grabsomore:login"</span><span class="p">))</span>
+<span class="nd">@require_POST</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">delete_publisher</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">publisher_id</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Delete a publisher if the user has delete permissions.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming authenticated ``POST`` request.</span>
+<span class="sd">    :param int publisher_id: Primary key of the :class:`Publisher` to delete.</span>
+<span class="sd">    :return: Redirect to the publisher list with an error message if deletion</span>
+<span class="sd">        fails or is unauthorized.</span>
+<span class="sd">    :rtype: HttpResponseRedirect</span>
+<span class="sd">    """</span>
+    <span class="n">current_user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+    <span class="k">if</span> <span class="n">current_user</span><span class="o">.</span><span class="n">has_perms</span><span class="p">([</span><span class="s2">"newsletter.delete_publisher"</span><span class="p">]):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">publisher</span> <span class="o">=</span> <span class="n">Publisher</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">publisher_id</span><span class="p">)</span>
+            <span class="n">publisher</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
+            <span class="k">return</span> <span class="n">HttpResponseRedirect</span><span class="p">(</span><span class="n">reverse</span><span class="p">(</span><span class="s2">"newsletter:list_publishers"</span><span class="p">))</span>
+        <span class="k">except</span> <span class="n">Publisher</span><span class="o">.</span><span class="n">DoesNotExist</span><span class="p">:</span>
+            <span class="n">error</span> <span class="o">=</span> <span class="s2">"The publisher does not exist."</span>
+            <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_publishers"</span><span class="p">)</span>
+
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="s2">"You do not have permission to delete publishers"</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_publishers"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="add_users">
+<a class="viewcode-back" href="../../newsletter.html#newsletter.views.add_users">[docs]</a>
+<span class="nd">@login_required</span><span class="p">(</span><span class="n">login_url</span><span class="o">=</span><span class="n">reverse_lazy</span><span class="p">(</span><span class="s2">"grabsomore:login"</span><span class="p">))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">add_users</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">publisher_id</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Display eligible staff users and assign selected users to a publisher.</span>
+
+<span class="sd">    Excludes Readers, users without a role, and users already assigned to the</span>
+<span class="sd">    target publisher.</span>
+
+<span class="sd">    :param HttpRequest request: Incoming authenticated HTTP request.</span>
+<span class="sd">    :param int publisher_id: Primary key of the target :class:`Publisher`.</span>
+<span class="sd">    :return: Rendered user selection form on ``GET``, or a redirect to the</span>
+<span class="sd">        publisher list on ``POST`` or error.</span>
+<span class="sd">    :rtype: HttpResponse | HttpResponseRedirect</span>
+<span class="sd">    """</span>
+    <span class="n">current_user</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span>
+    <span class="k">if</span> <span class="n">current_user</span><span class="o">.</span><span class="n">has_perms</span><span class="p">([</span><span class="s2">"newsletter.change_publisher"</span><span class="p">]):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">publisher</span> <span class="o">=</span> <span class="n">Publisher</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">publisher_id</span><span class="p">)</span>
+            <span class="n">users</span> <span class="o">=</span> <span class="n">CustomUser</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">exclude</span><span class="p">(</span>
+                <span class="n">Q</span><span class="p">(</span><span class="n">publisher</span><span class="o">=</span><span class="n">publisher</span><span class="p">)</span> <span class="o">|</span> <span class="n">Q</span><span class="p">(</span><span class="n">role</span><span class="o">=</span><span class="s2">"Reader"</span><span class="p">)</span> <span class="o">|</span> <span class="n">Q</span><span class="p">(</span><span class="n">role</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+            <span class="p">)</span>
+        <span class="k">except</span> <span class="n">Publisher</span><span class="o">.</span><span class="n">DoesNotExist</span><span class="p">:</span>
+            <span class="n">error</span> <span class="o">=</span> <span class="s2">"The publisher does not exist."</span>
+            <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_publishers"</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">"POST"</span><span class="p">:</span>
+            <span class="n">temp_users</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">getlist</span><span class="p">(</span><span class="s2">"users"</span><span class="p">)</span>
+            <span class="n">valid_user_ids</span> <span class="o">=</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">uid</span><span class="p">)</span> <span class="k">for</span> <span class="n">uid</span> <span class="ow">in</span> <span class="n">temp_users</span> <span class="k">if</span> <span class="n">uid</span><span class="o">.</span><span class="n">isdigit</span><span class="p">()]</span>
+            <span class="n">new_users</span> <span class="o">=</span> <span class="n">CustomUser</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pk__in</span><span class="o">=</span><span class="n">valid_user_ids</span><span class="p">)</span>
+
+            <span class="k">for</span> <span class="n">user</span> <span class="ow">in</span> <span class="n">new_users</span><span class="p">:</span>
+                <span class="n">user</span><span class="o">.</span><span class="n">publisher</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">publisher</span><span class="p">)</span>
+
+            <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="n">reverse</span><span class="p">(</span><span class="s2">"newsletter:list_publishers"</span><span class="p">))</span>
+
+        <span class="c1"># Render the user selection form on initial GET request</span>
+        <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+            <span class="n">request</span><span class="p">,</span>
+            <span class="s2">"newsletter/add_users.html"</span><span class="p">,</span>
+            <span class="p">{</span>
+                <span class="s2">"publisher"</span><span class="p">:</span> <span class="n">publisher</span><span class="p">,</span>
+                <span class="s2">"all_users"</span><span class="p">:</span> <span class="n">users</span><span class="p">,</span>
+            <span class="p">},</span>
+        <span class="p">)</span>
+
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="s2">"You do not have permission to edit publishers."</span>
+        <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"newsletter:list_publishers"</span><span class="p">)</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Matthew Flatland.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

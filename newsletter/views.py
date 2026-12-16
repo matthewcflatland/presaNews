@@ -37,13 +37,11 @@ from .utils import (
 def api_approved(request):
     """Handle API requests to confirm approval of an article.
 
-    Args:
-        request (Request): DRF request containing ``article_id`` in its data
-            payload, authenticated via token by an Editor user.
-
-    Returns:
-        Response: HTTP 201 on success, 403 if the user is not an Editor,
-            404 if the article does not exist, or 405 for unsupported methods.
+    :param Request request: DRF request containing ``article_id`` in its data
+        payload, authenticated via token by an Editor user.
+    :return: HTTP 201 on success, 403 if the user is not an Editor, 404 if
+        the article does not exist, or 405 for unsupported methods.
+    :rtype: Response
     """
     if request.method == "POST":
         user = request.user
@@ -82,12 +80,11 @@ def api_view_subscriptions(request):
     """Retrieve approved articles matching the authenticated user's
     subscriptions.
 
-    Args:
-        request (Request): Authenticated DRF GET request.
-
-    Returns:
-        Response: HTTP 200 containing serialized approved articles from the
-            user's subscribed journalists and publishers.
+    :param Request request: Authenticated DRF GET request.
+    :return: HTTP 200 response containing serialized approved
+        :class:`Article` items from the user's subscribed journalists and
+        publishers.
+    :rtype: Response
     """
     user = request.user
 
@@ -111,13 +108,12 @@ def api_view_subscriptions(request):
 def api_retrieve_article(request, article_id):
     """Retrieve, update, or delete a single article via the REST API.
 
-    Args:
-        request (Request): Authenticated DRF request (GET, PUT, or DELETE).
-        article_id (int): Primary key of the target article.
-
-    Returns:
-        Response: Serialized article data or status message with appropriate
-            HTTP status code (200, 204, 400, 403, 404, or 405).
+    :param Request request: Authenticated DRF request (``GET``, ``PUT``, or
+        ``DELETE``).
+    :param int article_id: Primary key of the target :class:`Article`.
+    :return: Serialized :class:`Article` data or status message with HTTP
+        status 200, 204, 400, 403, 404, or 405.
+    :rtype: Response
     """
     # Retrieve a single article
     if request.method == "GET":
@@ -239,12 +235,11 @@ def api_retrieve_article(request, article_id):
 def api_view_articles(request):
     """List all approved articles or create a new unapproved article via API.
 
-    Args:
-        request (Request): Authenticated DRF GET or POST request.
-
-    Returns:
-        Response: HTTP 200 with all approved articles (GET), HTTP 201 with the
-            newly created article (POST), or an error status (400, 403, 405).
+    :param Request request: Authenticated DRF ``GET`` or ``POST`` request.
+    :return: HTTP 200 with all approved articles (``GET``), HTTP 201 with the
+        newly created :class:`Article` (``POST``), or an error status (400,
+        403, 405).
+    :rtype: Response
     """
     # List all approved articles
     if request.method == "GET":
@@ -306,12 +301,10 @@ def view_subscriptions(request):
     """Render approved articles from the user's subscribed journalists and
     publishers.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-
-    Returns:
-        HttpResponse: Rendered ``newsletter/view_subscriptions.html`` template
-            with matching approved articles.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :return: Rendered ``newsletter/view_subscriptions.html`` template with
+        matching approved :class:`Article` objects.
+    :rtype: HttpResponse
     """
     user = request.user
 
@@ -338,14 +331,11 @@ def view_subscriptions(request):
 def subscribe_journalist(request, article_id):
     """Subscribe a Reader user to the author of a given article.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-        article_id (int): Primary key of the article whose author will be
-            subscribed to.
-
-    Returns:
-        HttpResponseRedirect: Redirect to the article list with a success or
-            error flash message.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :param int article_id: Primary key of the :class:`Article` whose author
+        will be subscribed to.
+    :return: Redirect to the article list with a success or error message.
+    :rtype: HttpResponseRedirect
     """
     user = request.user
     if user.role == "Reader":
@@ -374,14 +364,11 @@ def subscribe_publisher(request, article_id):
     """Subscribe a Reader user to the publisher associated with a given
     article.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-        article_id (int): Primary key of the article whose publisher will be
-            subscribed to.
-
-    Returns:
-        HttpResponseRedirect: Redirect to the article list with a success or
-            error flash message.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :param int article_id: Primary key of the :class:`Article` whose
+        :class:`Publisher` will be subscribed to.
+    :return: Redirect to the article list with a success or error message.
+    :rtype: HttpResponseRedirect
     """
     user = request.user
     if user.role == "Reader":
@@ -414,12 +401,10 @@ def subscribe_publisher(request, article_id):
 def create_article(request):
     """Display the article creation form and handle new article submissions.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Rendered creation form on GET,
-            or a redirect to the article list on POST or permission failure.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :return: Rendered creation form on ``GET``, or a redirect to the article
+        list on ``POST`` or permission failure.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     user = request.user
     if user.has_perms(["newsletter.add_article"]):
@@ -463,16 +448,14 @@ def create_article(request):
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 @require_POST
 def delete_article(request, article_id):
-    """Delete an article if the user has permission and ownership/editor
+    """Delete an article if the user has permission and ownership or editor
     rights.
 
-    Args:
-        request (HttpRequest): The incoming authenticated POST request.
-        article_id (int): Primary key of the article to delete.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Redirect to the article list, or
-            rendered list template with an error if the article is missing.
+    :param HttpRequest request: Incoming authenticated ``POST`` request.
+    :param int article_id: Primary key of the :class:`Article` to delete.
+    :return: Redirect to the article list, or rendered list template with an
+        error if the article is missing.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     user = request.user
     if user.has_perms(["newsletter.delete_article"]):
@@ -504,16 +487,14 @@ def delete_article(request, article_id):
 def edit_article(request, article_id):
     """Display the edit form for an article and process updates or approval.
 
-    If an Editor submits changes to an unapproved article, ``approve_article``
-    is triggered automatically.
+    If an Editor submits changes to an unapproved article,
+    :func:`approve_article` is triggered automatically.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-        article_id (int): Primary key of the article to edit.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Rendered edit form on GET, or a
-            redirect to the article list after saving or on error.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :param int article_id: Primary key of the :class:`Article` to edit.
+    :return: Rendered edit form on ``GET``, or a redirect to the article list
+        after saving or on error.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     user = request.user
 
@@ -578,13 +559,11 @@ def list_articles(request):
     Journalists see their own articles, Editors see all articles, and Readers
     see only approved articles.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-
-    Returns:
-        HttpResponse: Rendered ``newsletter/list_articles.html`` template, or
-            ``grabsomore/welcome.html`` with an error if the user lacks view
-            permissions.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :return: Rendered ``newsletter/list_articles.html`` template, or
+        ``grabsomore/welcome.html`` with an error if the user lacks view
+        permissions.
+    :rtype: HttpResponse
     """
     user = request.user
 
@@ -633,14 +612,11 @@ def display_article(request, article_id):
     Readers can only view approved articles; Journalists and Editors can view
     articles they have edit access to.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-        article_id (int): Primary key of the article to display.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Rendered
-            ``newsletter/article.html`` template, or a redirect to the article
-            list if not found/permitted.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :param int article_id: Primary key of the :class:`Article` to display.
+    :return: Rendered ``newsletter/article.html`` template, or a redirect to
+        the article list if not found or not permitted.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     user = request.user
 
@@ -678,12 +654,10 @@ def create_newsletter(request):
     """Display the newsletter creation form and handle new newsletter
     submissions.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Rendered creation form on GET,
-            or a redirect to the newsletter list on POST or permission failure.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :return: Rendered creation form on ``GET``, or a redirect to the
+        newsletter list on ``POST`` or permission failure.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     user = request.user
     if user.has_perms(["newsletter.add_newsletter"]):
@@ -717,16 +691,15 @@ def create_newsletter(request):
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 @require_POST
 def delete_newsletter(request, newsletter_id):
-    """Delete a newsletter if the user has permission and ownership/editor
+    """Delete a newsletter if the user has permission and ownership or editor
     rights.
 
-    Args:
-        request (HttpRequest): The incoming authenticated POST request.
-        newsletter_id (int): Primary key of the newsletter to delete.
-
-    Returns:
-        HttpResponseRedirect: Redirect to the newsletter list with an error
-            flash message if deletion fails or is unauthorized.
+    :param HttpRequest request: Incoming authenticated ``POST`` request.
+    :param int newsletter_id: Primary key of the :class:`Newsletter` to
+        delete.
+    :return: Redirect to the newsletter list with an error message if deletion
+        fails or is unauthorized.
+    :rtype: HttpResponseRedirect
     """
     user = request.user
     if user.has_perms(["newsletter.delete_newsletter"]):
@@ -755,16 +728,14 @@ def delete_newsletter(request, newsletter_id):
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def edit_newsletter(request, newsletter_id):
-    """Display the edit form for a newsletter and handle
-    title/description/article updates.
+    """Display the edit form for a newsletter and handle title, description,
+    or article updates.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-        newsletter_id (int): Primary key of the newsletter to edit.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Rendered edit form on GET, or a
-            redirect to the newsletter list after saving or on error.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :param int newsletter_id: Primary key of the :class:`Newsletter` to edit.
+    :return: Rendered edit form on ``GET``, or a redirect to the newsletter
+        list after saving or on error.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     user = request.user
     if user.has_perms(["newsletter.change_newsletter"]):
@@ -827,13 +798,10 @@ def list_newsletters(request):
     Journalists see only their own newsletters, while Editors and Readers see
     all newsletters.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Rendered
-            ``newsletter/list_newsletters.html`` template, or a redirect to
-            the welcome page if the user lacks view permissions.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :return: Rendered ``newsletter/list_newsletters.html`` template, or a
+        redirect to the welcome page if the user lacks view permissions.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     user = request.user
 
@@ -870,14 +838,12 @@ def display_newsletter(request, newsletter_id):
     Editors and the newsletter's author see all attached articles; Readers see
     only approved articles.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-        newsletter_id (int): Primary key of the newsletter to display.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Rendered
-            ``newsletter/newsletter.html`` template, or a redirect to the
-            newsletter list if missing or unauthorized.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :param int newsletter_id: Primary key of the :class:`Newsletter` to
+        display.
+    :return: Rendered ``newsletter/newsletter.html`` template, or a redirect
+        to the newsletter list if missing or unauthorized.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     user = request.user
 
@@ -916,13 +882,11 @@ def display_newsletter(request, newsletter_id):
 def add_article(request, newsletter_id):
     """Display selectable articles and attach chosen articles to a newsletter.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-        newsletter_id (int): Primary key of the target newsletter.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Rendered selection form on GET,
-            or a redirect to the newsletter list on POST or error.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :param int newsletter_id: Primary key of the target :class:`Newsletter`.
+    :return: Rendered selection form on ``GET``, or a redirect to the
+        newsletter list on ``POST`` or error.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     user = request.user
     if user.has_perms(["newsletter.change_newsletter"]):
@@ -960,17 +924,16 @@ def add_article(request, newsletter_id):
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def create_publisher(request):
-    """Display the publisher creation form and create a new Publisher record.
+    """Display the publisher creation form and create a new :class:`Publisher`
+    record.
 
     Associates the newly created publisher with the requesting user inside an
     atomic database transaction.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Rendered creation form on GET,
-            or a redirect to the publisher list (or back to form on error).
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :return: Rendered creation form on ``GET``, or a redirect to the
+        publisher list (or back to form on error).
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     current_user = request.user
     if current_user.has_perms(["newsletter.add_publisher"]):
@@ -1011,13 +974,11 @@ def edit_publisher(request, publisher_id):
     """Display the edit form for a publisher and update its name or staff
     members.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-        publisher_id (int): Primary key of the publisher to edit.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Rendered edit form on GET, or a
-            redirect to the publisher list after saving or on error.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :param int publisher_id: Primary key of the :class:`Publisher` to edit.
+    :return: Rendered edit form on ``GET``, or a redirect to the publisher
+        list after saving or on error.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     current_user = request.user
     if current_user.has_perms(["newsletter.change_publisher"]):
@@ -1063,13 +1024,10 @@ def edit_publisher(request, publisher_id):
 def list_publishers(request):
     """Display a list of publishers created by the current user.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Rendered
-            ``newsletter/list_publishers.html`` template, or a redirect to
-            the welcome page if the user lacks view permissions.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :return: Rendered ``newsletter/list_publishers.html`` template, or a
+        redirect to the welcome page if the user lacks view permissions.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     current_user = request.user
 
@@ -1098,13 +1056,11 @@ def list_publishers(request):
 def delete_publisher(request, publisher_id):
     """Delete a publisher if the user has delete permissions.
 
-    Args:
-        request (HttpRequest): The incoming authenticated POST request.
-        publisher_id (int): Primary key of the publisher to delete.
-
-    Returns:
-        HttpResponseRedirect: Redirect to the publisher list with an error
-            flash message if deletion fails or is unauthorized.
+    :param HttpRequest request: Incoming authenticated ``POST`` request.
+    :param int publisher_id: Primary key of the :class:`Publisher` to delete.
+    :return: Redirect to the publisher list with an error message if deletion
+        fails or is unauthorized.
+    :rtype: HttpResponseRedirect
     """
     current_user = request.user
     if current_user.has_perms(["newsletter.delete_publisher"]):
@@ -1130,13 +1086,11 @@ def add_users(request, publisher_id):
     Excludes Readers, users without a role, and users already assigned to the
     target publisher.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-        publisher_id (int): Primary key of the target publisher.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Rendered user selection form on
-            GET, or a redirect to the publisher list on POST or error.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :param int publisher_id: Primary key of the target :class:`Publisher`.
+    :return: Rendered user selection form on ``GET``, or a redirect to the
+        publisher list on ``POST`` or error.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     current_user = request.user
     if current_user.has_perms(["newsletter.change_publisher"]):
