@@ -1,12 +1,22 @@
-from django.contrib.auth.models import (
-    Group,
-    Permission,
-)  # Django's built-in user, group, and permission models
+"""Helper functions for creating and configuring user permission groups."""
+
+from django.contrib.auth.models import Group, Permission
 
 
 def _get_or_create_group(name, codenames, app_label="newsletter"):
-    """Get or create a Group and assign permissions
-    matching the given codenames."""
+    """Retrieve a permission group by name or create it with default permissions.
+
+    Permissions are only assigned when the group is newly created.
+
+    Args:
+        name (str): The name of the Django auth group (e.g., ``"Reader"``).
+        codenames (list[str]): Permission codenames to assign if created.
+        app_label (str, optional): The Django app label owning the
+            permissions. Defaults to ``"newsletter"``.
+
+    Returns:
+        Group: The retrieved or newly created Django Group instance.
+    """
     group, created = Group.objects.get_or_create(name=name)
     if created:
         permissions = Permission.objects.filter(
@@ -18,8 +28,11 @@ def _get_or_create_group(name, codenames, app_label="newsletter"):
 
 
 def create_reader():
-    """Return the Reader group, creating it with its default permissions
-    if needed."""
+    """Retrieve or create the Reader group with read-only article and newsletter permissions.
+
+    Returns:
+        Group: The ``"Reader"`` Django Group instance.
+    """
     return _get_or_create_group(
         name="Reader",
         codenames=[
@@ -30,8 +43,11 @@ def create_reader():
 
 
 def create_editor():
-    """Return the Editor group, creating it with its default permissions
-    if needed."""
+    """Retrieve or create the Editor group with article, newsletter, and publisher permissions.
+
+    Returns:
+        Group: The ``"Editor"`` Django Group instance.
+    """
     return _get_or_create_group(
         name="Editor",
         codenames=[
@@ -51,8 +67,11 @@ def create_editor():
 
 
 def create_journalist():
-    """Return the Journalist group, creating it with its default permissions
-    if needed."""
+    """Retrieve or create the Journalist group with CRUD permissions for articles and newsletters.
+
+    Returns:
+        Group: The ``"Journalist"`` Django Group instance.
+    """
     return _get_or_create_group(
         name="Journalist",
         codenames=[
