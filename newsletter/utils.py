@@ -102,17 +102,16 @@ def approve_article(request, article):
     API.
 
     Marks the article as approved with the current timestamp, sends email
-    notifications to all users subscribed to the article's author or
-    publisher, and sends an authenticated POST request to ``/api/approved``.
+    notifications via :func:`build_email` to all users subscribed to the
+    article's author or publisher, and sends an authenticated POST request to
+    ``/api/approved``.
 
-    Args:
-        request (HttpRequest): The current HTTP request containing the
-            approving user.
-        article (Article): The article instance to approve.
-
-    Returns:
-        str | None: An error message string if token lookup fails or the API
-            request times out; otherwise ``None``.
+    :param HttpRequest request: Current HTTP request containing the approving
+        user.
+    :param Article article: :class:`Article` instance to approve.
+    :return: Error message string if token lookup fails or the API request
+        times out; otherwise ``None``.
+    :rtype: str | None
     """
     # Mark the article as approved and record the approval timestamp
     article.approved = True
