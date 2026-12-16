@@ -301,12 +301,10 @@ def view_subscriptions(request):
     """Render approved articles from the user's subscribed journalists and
     publishers.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-
-    Returns:
-        HttpResponse: Rendered ``newsletter/view_subscriptions.html`` template
-            with matching approved articles.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :return: Rendered ``newsletter/view_subscriptions.html`` template with
+        matching approved :class:`Article` objects.
+    :rtype: HttpResponse
     """
     user = request.user
 
