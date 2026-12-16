@@ -612,14 +612,11 @@ def display_article(request, article_id):
     Readers can only view approved articles; Journalists and Editors can view
     articles they have edit access to.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-        article_id (int): Primary key of the article to display.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Rendered
-            ``newsletter/article.html`` template, or a redirect to the article
-            list if not found/permitted.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :param int article_id: Primary key of the :class:`Article` to display.
+    :return: Rendered ``newsletter/article.html`` template, or a redirect to
+        the article list if not found or not permitted.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     user = request.user
 
