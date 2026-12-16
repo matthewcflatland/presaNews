@@ -1024,13 +1024,10 @@ def edit_publisher(request, publisher_id):
 def list_publishers(request):
     """Display a list of publishers created by the current user.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Rendered
-            ``newsletter/list_publishers.html`` template, or a redirect to
-            the welcome page if the user lacks view permissions.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :return: Rendered ``newsletter/list_publishers.html`` template, or a
+        redirect to the welcome page if the user lacks view permissions.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     current_user = request.user
 
