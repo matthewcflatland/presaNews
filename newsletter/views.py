@@ -235,12 +235,11 @@ def api_retrieve_article(request, article_id):
 def api_view_articles(request):
     """List all approved articles or create a new unapproved article via API.
 
-    Args:
-        request (Request): Authenticated DRF GET or POST request.
-
-    Returns:
-        Response: HTTP 200 with all approved articles (GET), HTTP 201 with the
-            newly created article (POST), or an error status (400, 403, 405).
+    :param Request request: Authenticated DRF ``GET`` or ``POST`` request.
+    :return: HTTP 200 with all approved articles (``GET``), HTTP 201 with the
+        newly created :class:`Article` (``POST``), or an error status (400,
+        403, 405).
+    :rtype: Response
     """
     # List all approved articles
     if request.method == "GET":
