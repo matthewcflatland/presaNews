@@ -1056,13 +1056,11 @@ def list_publishers(request):
 def delete_publisher(request, publisher_id):
     """Delete a publisher if the user has delete permissions.
 
-    Args:
-        request (HttpRequest): The incoming authenticated POST request.
-        publisher_id (int): Primary key of the publisher to delete.
-
-    Returns:
-        HttpResponseRedirect: Redirect to the publisher list with an error
-            flash message if deletion fails or is unauthorized.
+    :param HttpRequest request: Incoming authenticated ``POST`` request.
+    :param int publisher_id: Primary key of the :class:`Publisher` to delete.
+    :return: Redirect to the publisher list with an error message if deletion
+        fails or is unauthorized.
+    :rtype: HttpResponseRedirect
     """
     current_user = request.user
     if current_user.has_perms(["newsletter.delete_publisher"]):
