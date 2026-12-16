@@ -1,7 +1,7 @@
-<!-- newsletter/templates/newsletter/add_articles.html --> 
-{% extends 'base.html' %} 
+<!-- newsletter/templates/newsletter/add_article.html --> 
+{% extends 'newsletter/base.html' %} 
 {% block title %} 
-  Article List
+  Add Newsletter Articles
 {% endblock %}
  
 {% block header %}
@@ -20,20 +20,26 @@
                     <th>Author</th>
                     <th>Publisher</th>
                     <th>Date Created</th>
+                    <th>Approved</th>
                     <th>Add</th>
                 </tr>
             </thead>
+            <tbody>
             {% for article in all_articles %}
-                <tbody>
                     <tr>
                         <td><a href="{% url 'newsletter:article' article.id %}">{{ article.title }}</a></td>
                         <td>{{ article.author }}</td>
                         <td>{{ article.publisher }}</td>
                         <td>{{ article.created_at }}</td>
+                        {% if article.approved %}
+                        <td>Yes</td>
+                        {% else %}
+                        <td>No</td>
+                        {% endif %}
                         <td><input type="checkbox" id="articles" name="articles" value="{{ article.id }}"></td>
                     </tr>
-                </tbody>
             {% endfor %}
+            </tbody>
         </table>
         <br><br>
         <button type="submit">Add</button>
@@ -41,5 +47,9 @@
     {% else %}
         <p>No Articles available.</p>
     {% endif %}
+    <div class="menu"> 
+    <br>
+    <a href="{% url 'newsletter:list_newsletters' %}" class="btn">📋 Back to Newsletters</a>
+  </div>
 {% endblock %} 
 

@@ -1,5 +1,5 @@
 <!-- newsletter/templates/newsletter/article.html --> 
-{% extends 'base.html' %} 
+{% extends 'newsletter/base.html' %}
 {% block title %} 
   Article - {{ article.title }} 
 {% endblock %}
@@ -19,5 +19,10 @@
   <p>Publisher: {{ article.publisher }}</p>
   <p> 
     Published on: {{ article.created_at }} 
-  </p> 
+  </p>
+  
+  <div class="menu"> 
+    <br>
+    <a href="{% url 'newsletter:list_articles' %}" class="btn">📋 Back to Articles</a>
+</div>
 {% endblock %} 

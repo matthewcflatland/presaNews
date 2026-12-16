@@ -1,40 +1,35 @@
-{% load static %} 
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Welcome</title>
-    <link rel="stylesheet" href="{% static 'grabsomore/styles.css' %}" />
-</head>
-<body>
-    <!-- Greet the user using their logged-in username -->
+<!-- grabsomore/templates/grabsomore/welcome.html -->
+{% extends 'base.html' %}
+
+{% block title %}Welcome{% endblock %}
+
+{% block content %}
     <h1>Welcome, {{ request.user.username }}!</h1>
 
     <p>You are now logged in.</p>
 
-    {% if error %}
-        <p style="color: red;">{{ error }}</p>
+    {% if messages %}
+        <ul class="messages">
+            {% for message in messages %}
+                <li class="{{ message.tags }}">{{ message }}</li>
+            {% endfor %}
+        </ul>
     {% endif %}
 
-    <!-- This form logs the user out -->
     <form method="POST" action="{% url 'grabsomore:logout' %}">
         {% csrf_token %}
         <button type="submit">Logout</button>
     </form>
 
-    <!-- Link to registration page -->
     <div class="menu">
         <p>Menu</p>
-        <a href="{% url 'newsletter:list_articles' %}">
-            <button>📋 View all Articles</button>
-        </a>
-        <a href="{% url 'newsletter:list_newsletters' %}">
-            <button>📋 View all Newsletters</button>
-        </a>
-        {% if user_group == "Reader" %}
-        <a href="{% url 'newsletter:view_subscriptions' %}">
-            <button>📋 View my Subscriptions</button>
-        </a>
+        <a href="{% url 'newsletter:list_articles' %}" class="btn">📋 View all Articles</a>
+        <a href="{% url 'newsletter:list_newsletters' %}" class="btn">📋 View all Newsletters</a>
+        {% if user.role == "Reader" %}
+            <a href="{% url 'newsletter:view_subscriptions' %}" class="btn">📋 View my Subscriptions</a>
+        {% endif %}
+        {% if user.role == "Editor" %}
+            <a href="{% url 'newsletter:list_publishers' %}" class="btn">➕ View Publishers</a>
         {% endif %}
     </div>
-</body>
-</html>
+{% endblock %}
