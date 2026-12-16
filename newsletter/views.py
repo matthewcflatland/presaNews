@@ -728,16 +728,14 @@ def delete_newsletter(request, newsletter_id):
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def edit_newsletter(request, newsletter_id):
-    """Display the edit form for a newsletter and handle
-    title/description/article updates.
+    """Display the edit form for a newsletter and handle title, description,
+    or article updates.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-        newsletter_id (int): Primary key of the newsletter to edit.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Rendered edit form on GET, or a
-            redirect to the newsletter list after saving or on error.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :param int newsletter_id: Primary key of the :class:`Newsletter` to edit.
+    :return: Rendered edit form on ``GET``, or a redirect to the newsletter
+        list after saving or on error.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     user = request.user
     if user.has_perms(["newsletter.change_newsletter"]):
