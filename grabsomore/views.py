@@ -373,12 +373,12 @@ def reset_password(request):
             validation/token failure.
     """
     if request.method == "POST":
-        username = request.session.get("user_id")
+        user_id = request.session.get("user_id")
         token = request.session.get("reset_token")
         password = request.POST.get("password")
         password_conf = request.POST.get("password_conf")
 
-        if not all([username, token, password, password_conf]):
+        if not all([user_id, token, password, password_conf]):
             return render(
                 request,
                 "grabsomore/password_reset.html",
@@ -396,7 +396,7 @@ def reset_password(request):
             )
 
         try:
-            user = CustomUser.objects.get(id=username)
+            user = CustomUser.objects.get(id=user_id)
             hashed_token = sha1(token.encode()).hexdigest()
             reset_token = ResetToken.objects.get(token=hashed_token)
 
