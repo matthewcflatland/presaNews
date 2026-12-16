@@ -355,13 +355,10 @@ def reset_password(request):
     """Process the new-password submission, update the user's password, and
     clear the token.
 
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Redirect to ``grabsomore:login``
-            on success or non-POST access, or rendered error templates on
-            validation/token failure.
+    :param HttpRequest request: Incoming HTTP request.
+    :return: Redirect to ``grabsomore:login`` on success or non-``POST``
+        access, or rendered error templates on validation or token failure.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     if request.method == "POST":
         user_id = request.session.get("user_id")
