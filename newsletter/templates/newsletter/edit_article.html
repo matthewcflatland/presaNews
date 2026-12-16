@@ -46,9 +46,6 @@
                 <td><label for="date">Created On:</label></td>
                 <td><p>{{ article.created_at }}</p></td>                
             </tr>            
-            <tr>
-
-            </tr>
             {% if user.role == "Editor" %}
             <tr>
                 <td><label for="approved">Approved:</label></td>
@@ -72,9 +69,7 @@
             
         </form> 
         <br>
-            <a href="{% url 'newsletter:list_articles' %}">
-                <button>📋 back</button>
-            </a> 
+        <a href="{% url 'newsletter:list_articles' %}" class="btn">📋 back</a>
     </div>
     
 {% endblock %}

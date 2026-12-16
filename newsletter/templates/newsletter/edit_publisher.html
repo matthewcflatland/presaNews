@@ -19,7 +19,7 @@
                 <td><input type="text" id="name" name="new_name" value="{{ publisher.name }}" required /></td>
             </tr>
             <tr>
-                <td><label for="user_list">Select A User To Remove: </label></td>
+                <td><label for="user">Select A User To Remove: </label></td>
                 <td>
                     {% if users %}
                         <select name="users" id="user">
@@ -47,9 +47,7 @@
             <button type="submit">Delete Publisher</button>
         </form>
         <br>
-            <a href="{% url 'newsletter:list_publishers' %}">
-                <button>📋 back</button>
-            </a>  
+        <a href="{% url 'newsletter:list_publishers' %}" class="btn">📋 back</a> 
     </div>
     
 {% endblock %}

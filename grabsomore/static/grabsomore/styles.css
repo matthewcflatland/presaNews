@@ -128,8 +128,9 @@ main {
 .messages {
   list-style: none;
   padding: 0;
-  margin: 0 auto 1.5rem auto;
+  margin: 1.5rem auto 0 auto;
   max-width: 600px;
+  width: 100%;
 }
 
 .messages li {
@@ -214,11 +215,11 @@ main > p:last-of-type {
 /* ==========================================================================
    TABLES (Clean, Modern, Borderless Default Override)
    ========================================================================== */
-table, table[border="1"] {
+table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  border: 1px solid var(--border-color) !important;
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   overflow: hidden;
   background-color: var(--bg-card);
@@ -244,9 +245,6 @@ table td {
   font-size: 0.95rem;
   color: #334155;
   border-bottom: 1px solid var(--border-color);
-  border-top: none !important;
-  border-left: none !important;
-  border-right: none !important;
 }
 
 table tr:last-child td {
@@ -286,7 +284,7 @@ table:has(label) td:first-child {
   font-weight: 600;
   color: #334155;
   background-color: #f8fafc;
-  border-right: 1px solid var(--border-color) !important;
+  border-right: 1px solid var(--border-color);
 }
 
 label {
@@ -357,7 +355,9 @@ input[type="checkbox"] {
 /* ==========================================================================
    BUTTONS & ACTIONS
    ========================================================================== */
-button, input[type="submit"] {
+button,
+input[type="submit"],
+.btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -376,17 +376,25 @@ button, input[type="submit"] {
   margin-right: auto;
 }
 
-button:hover, input[type="submit"]:hover {
+button:hover,
+input[type="submit"]:hover,
+.btn:hover {
   background-color: var(--primary-hover);
+  color: #ffffff;
+  text-decoration: none;
   transform: translateY(-1px);
 }
 
-button:active, input[type="submit"]:active {
+button:active,
+input[type="submit"]:active,
+.btn:active {
   transform: translateY(0);
 }
 
 /* Accent action buttons (menu actions & table buttons) */
-td button, td a button, .menu a button {
+td button,
+td .btn,
+.menu .btn {
   background-color: var(--accent-light);
   color: var(--accent-color);
   border: 1px solid #fdba74;
@@ -395,7 +403,9 @@ td button, td a button, .menu a button {
   margin: 0;
 }
 
-td button:hover, td a button:hover, .menu a button:hover {
+td button:hover,
+td .btn:hover,
+.menu .btn:hover {
   background-color: var(--accent-color);
   color: #ffffff;
   border-color: var(--accent-color);
@@ -429,11 +439,6 @@ a:hover {
   text-decoration: underline;
 }
 
-/* Prevent link underline on buttons wrapped inside links */
-a:has(button) {
-  text-decoration: none !important;
-}
-
 /* ==========================================================================
    FOOTER & NAVIGATION
    ========================================================================== */
@@ -445,13 +450,13 @@ footer {
   text-align: center;
 }
 
-footer div {
-  margin-top: 0 !important;
+.footer-nav {
+  margin-top: 20px;
   display: flex;
   justify-content: center;
 }
 
-footer button {
+footer .btn {
   background-color: #f8fafc;
   color: #475569;
   border: 1px solid #cbd5e1;
@@ -459,7 +464,7 @@ footer button {
   font-weight: 500;
 }
 
-footer button:hover {
+footer .btn:hover {
   background-color: #f1f5f9;
   color: #0f172a;
 }
@@ -520,10 +525,5 @@ main > p:only-child {
   }
   table:has(label) td:first-child {
     width: 35%;
-  }
-  table {
-    display: block;
-    overflow-x: auto;
-    white-space: nowrap;
   }
 }

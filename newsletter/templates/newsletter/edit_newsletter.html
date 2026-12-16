@@ -34,7 +34,7 @@
                 <td><p>{{ newsletter.created_at }}</p></td>                
             </tr>            
             <tr>
-                <td><label for="article_list">Select An Article To Remove: </label></td>
+                <td><label for="article">Select An Article To Remove: </label></td>
                 <td>
                     {% if articles %}
                         <select name="articles" id="article">
@@ -60,9 +60,7 @@
             <button type="submit">Delete Post</button>
         </form>
         <br>
-            <a href="{% url 'newsletter:list_newsletters' %}">
-                <button>📋 back</button>
-            </a>  
+        <a href="{% url 'newsletter:list_newsletters' %}" class="btn">📋 back</a> 
     </div>
     
 {% endblock %}
