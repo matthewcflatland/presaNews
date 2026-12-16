@@ -798,13 +798,10 @@ def list_newsletters(request):
     Journalists see only their own newsletters, while Editors and Readers see
     all newsletters.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Rendered
-            ``newsletter/list_newsletters.html`` template, or a redirect to
-            the welcome page if the user lacks view permissions.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :return: Rendered ``newsletter/list_newsletters.html`` template, or a
+        redirect to the welcome page if the user lacks view permissions.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     user = request.user
 
