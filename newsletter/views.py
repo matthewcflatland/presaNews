@@ -1,37 +1,49 @@
-from django.db import transaction, IntegrityError
-from django.shortcuts import render, redirect
-from django.http import HttpResponseRedirect
-from django.urls import reverse, reverse_lazy
-from django.views.decorators.http import require_POST
-from django.contrib.auth.decorators import login_required
-from django.db.models import Q
-from django.utils import timezone
+"""Views and REST API endpoints for articles, newsletters, publishers, and subscriptions."""
+
 from django.contrib import messages
-from .models import Article, Newsletter, Publisher
-from grabsomore.models import CustomUser
-from .utils import (
-    get_publisher,
-    check_can_edit,
-    check_can_approve,
-    approve_article,
-    )
+from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError, transaction
+from django.db.models import Q
+from django.http import HttpResponseRedirect
+from django.shortcuts import redirect, render
+from django.urls import reverse, reverse_lazy
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+from rest_framework import status
+from rest_framework.authentication import TokenAuthentication
 from rest_framework.decorators import (
     api_view,
     authentication_classes,
-    permission_classes
-    )
-from rest_framework.authentication import TokenAuthentication
+    permission_classes,
+)
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from rest_framework import status
+
+from grabsomore.models import CustomUser
+from .models import Article, Newsletter, Publisher
 from .serializers import ArticleSerializer
+from .utils import (
+    approve_article,
+    check_can_approve,
+    check_can_edit,
+    get_publisher,
+)
 
 
-@api_view(['POST'])
+@api_view(["POST"])
 @authentication_classes((TokenAuthentication,))
 @permission_classes((IsAuthenticated,))
 def api_approved(request):
-    """API endpoint for approving articles"""
+    """Handle API requests to confirm approval of an article.
+
+    Args:
+        request (Request): DRF request containing ``article_id`` in its data
+            payload, authenticated via token by an Editor user.
+
+    Returns:
+        Response: HTTP 201 on success, 403 if the user is not an Editor,
+            404 if the article does not exist, or 405 for unsupported methods.
+    """
     if request.method == "POST":
         user = request.user
         if user.role == "Editor":
@@ -52,71 +64,86 @@ def api_approved(request):
         else:
             return Response(
                 data="Do not have authorization to approve articles.",
-                status=status.HTTP_403_FORBIDDEN
+                status=status.HTTP_403_FORBIDDEN,
             )
     else:
         return Response(
             data="Method Not Allowed.",
             status=status.HTTP_405_METHOD_NOT_ALLOWED,
-            )
+        )
 
 
-@api_view(['GET'])
+@api_view(["GET"])
 @authentication_classes((TokenAuthentication,))
 @permission_classes((IsAuthenticated,))
 def api_view_subscriptions(request):
-    """API endpoint to retrieve user's subscriptions"""
+    """Retrieve approved articles matching the authenticated user's subscriptions.
+
+    Args:
+        request (Request): Authenticated DRF GET request.
+
+    Returns:
+        Response: HTTP 200 containing serialized approved articles from the
+            user's subscribed journalists and publishers.
+    """
     user = request.user
 
-    # gets a query of users subscriptions
+    # Fetch the user's subscribed journalists and publishers
     journalists = user.journalist_subscriptions.all()
     publishers = user.publisher_subscriptions.all()
 
     articles = Article.objects.filter(
-        Q(author__in=journalists) |
-        Q(publisher__in=publishers),
-        approved=True).distinct()
+        Q(author__in=journalists) | Q(publisher__in=publishers),
+        approved=True,
+    ).distinct()
 
     serializer = ArticleSerializer(articles, many=True)
 
     return Response(data=serializer.data, status=status.HTTP_200_OK)
 
 
-@api_view(['GET', 'PUT', 'DELETE'])
+@api_view(["GET", "PUT", "DELETE"])
 @authentication_classes((TokenAuthentication,))
 @permission_classes((IsAuthenticated,))
 def api_retrieve_article(request, article_id):
-    """API endpoint for retrieving an article,
-    editing an article and deleting an article"""
-    # get request for retrieving an article
+    """Retrieve, update, or delete a single article via the REST API.
+
+    Args:
+        request (Request): Authenticated DRF request (GET, PUT, or DELETE).
+        article_id (int): Primary key of the target article.
+
+    Returns:
+        Response: Serialized article data or status message with appropriate
+            HTTP status code (200, 204, 400, 403, 404, or 405).
+    """
+    # Retrieve a single article
     if request.method == "GET":
         try:
             article = Article.objects.get(id=article_id)
         except Article.DoesNotExist:
             return Response(
                 data="Article does not exist",
-                status=status.HTTP_404_NOT_FOUND
-                )
+                status=status.HTTP_404_NOT_FOUND,
+            )
 
         serializer = ArticleSerializer(article)
 
         return Response(data=serializer.data)
 
-    # put request to edit an article
+    # Update an existing article
     elif request.method == "PUT":
         user = request.user
 
         if user.has_perms(["newsletter.change_article"]):
             try:
                 article = Article.objects.get(id=article_id)
-
             except Article.DoesNotExist:
                 return Response(
                     data="Article does not exist",
                     status=status.HTTP_404_NOT_FOUND,
-                    )
+                )
 
-            # retrieves data from request
+            # Extract updated fields from request payload
             new_title = request.data.get("title")
             new_content = request.data.get("content")
             approve = request.data.get("approved")
@@ -127,8 +154,9 @@ def api_retrieve_article(request, article_id):
                 return Response(
                     data=error,
                     status=status.HTTP_400_BAD_REQUEST,
-                    )
-            # updates article with new information
+                )
+
+            # Apply updates if the user owns the article or is an Editor
             if check_can_edit(user, article):
                 article.title = new_title
                 article.content = new_content
@@ -137,11 +165,9 @@ def api_retrieve_article(request, article_id):
                     article.publisher = publisher
             else:
                 error = "You do not have permission to edit this article."
-                return Response(
-                    data=error, status=status.HTTP_403_FORBIDDEN
-                    )
+                return Response(data=error, status=status.HTTP_403_FORBIDDEN)
 
-            # verifies user is an Editor before approving article
+            # Approve the article if the user is an eligible Editor
             if check_can_approve(user, article):
                 approve_article(request, article)
             else:
@@ -149,7 +175,7 @@ def api_retrieve_article(request, article_id):
                     msg = "Do not have authorization to approve articles."
                     return Response(
                         data=msg,
-                        status=status.HTTP_403_FORBIDDEN
+                        status=status.HTTP_403_FORBIDDEN,
                     )
                 article.save()
 
@@ -158,38 +184,39 @@ def api_retrieve_article(request, article_id):
             return Response(
                 data=serializer.data,
                 status=status.HTTP_200_OK,
-                )
+            )
 
         else:
             error = "You do not have permission to edit articles."
             return Response(data=error, status=status.HTTP_403_FORBIDDEN)
-    # delete request deletes article
+
+    # Delete an existing article
     elif request.method == "DELETE":
         user = request.user
-        # checks if user has permission to delete articles
         if user.has_perms(["newsletter.delete_article"]):
             try:
-                # if article exists then delete
                 article = Article.objects.get(id=article_id)
                 if check_can_edit(user, article):
                     article.delete()
                 else:
                     return Response(
-                        data=("You do not have permission "
-                              "to delete this article."),
+                        data=(
+                            "You do not have permission "
+                            "to delete this article."
+                        ),
                         status=status.HTTP_403_FORBIDDEN,
                     )
 
                 return Response(
                     data="Deleted Successfully",
                     status=status.HTTP_204_NO_CONTENT,
-                    )
+                )
 
             except Article.DoesNotExist:
                 return Response(
                     data="Article does not exist",
                     status=status.HTTP_404_NOT_FOUND,
-                    )
+                )
         else:
             return Response(
                 data="You do not have permission to delete articles.",
@@ -200,30 +227,33 @@ def api_retrieve_article(request, article_id):
         return Response(
             data="Method Not Allowed.",
             status=status.HTTP_405_METHOD_NOT_ALLOWED,
-            )
+        )
 
 
-@api_view(['GET', 'POST'])
+@api_view(["GET", "POST"])
 @authentication_classes((TokenAuthentication,))
 @permission_classes((IsAuthenticated,))
 def api_view_articles(request):
-    """API Endpoint for retrieving all articles and creating a new article"""
+    """List all approved articles or create a new unapproved article via API.
 
-    # get request to retrieve all articles list_articles
+    Args:
+        request (Request): Authenticated DRF GET or POST request.
+
+    Returns:
+        Response: HTTP 200 with all approved articles (GET), HTTP 201 with the
+            newly created article (POST), or an error status (400, 403, 405).
+    """
+    # List all approved articles
     if request.method == "GET":
         articles = Article.objects.filter(approved=True)
-
         serializer = ArticleSerializer(articles, many=True)
 
         return Response(data=serializer.data, status=status.HTTP_200_OK)
 
-    # Post request to create a new article create_article
+    # Create a new article
     elif request.method == "POST":
         user = request.user
-        # check if user has permission to create articles
         if user.has_perms(["newsletter.add_article"]):
-
-            # get data from post request
             title = request.data.get("title")
             content = request.data.get("content")
             pub_id = request.data.get("publisher")
@@ -236,73 +266,89 @@ def api_view_articles(request):
                 error = "Title and Content are required."
                 return Response(
                     data=error,
-                    status=status.HTTP_400_BAD_REQUEST)
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
-            # create new article with data given
             article = Article.objects.create(
                 title=title,
                 content=content,
                 author=user,
                 created_at=timezone.now(),
                 approved=False,
-                publisher=publisher
+                publisher=publisher,
             )
 
             serializer = ArticleSerializer(article)
 
             return Response(
                 data=serializer.data,
-                status=status.HTTP_201_CREATED)
+                status=status.HTTP_201_CREATED,
+            )
 
         else:
             error = "You do not have permission to create articles."
             return Response(
                 data=error,
                 status=status.HTTP_403_FORBIDDEN,
-                )
+            )
     else:
         return Response(
             data="Method Not Allowed.",
-            status=status.HTTP_405_METHOD_NOT_ALLOWED)
+            status=status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
 
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def view_subscriptions(request):
-    """renders view_subscription.html with articles
-      that user is subscribed to"""
+    """Render approved articles from the user's subscribed journalists and publishers.
+
+    Args:
+        request (HttpRequest): The incoming authenticated HTTP request.
+
+    Returns:
+        HttpResponse: Rendered ``newsletter/view_subscriptions.html`` template
+            with matching approved articles.
+    """
     user = request.user
 
-    # creates lists of user's subscriptions
     journalists = user.journalist_subscriptions.all()
     publishers = user.publisher_subscriptions.all()
 
     articles = (
-            Article.objects.select_related(
-                "author", "publisher"
-            )
-            .filter(
-                Q(author__in=journalists) | Q(publisher__in=publishers),
-                approved=True,
-            )
-            .distinct()
+        Article.objects.select_related("author", "publisher")
+        .filter(
+            Q(author__in=journalists) | Q(publisher__in=publishers),
+            approved=True,
         )
+        .distinct()
+    )
 
     return render(
         request,
         "newsletter/view_subscriptions.html",
-        {"articles": articles}
+        {"articles": articles},
     )
 
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def subscribe_journalist(request, article_id):
-    """subscribes to journalist"""
+    """Subscribe a Reader user to the author of a given article.
+
+    Args:
+        request (HttpRequest): The incoming authenticated HTTP request.
+        article_id (int): Primary key of the article whose author will be
+            subscribed to.
+
+    Returns:
+        HttpResponseRedirect: Redirect to the article list with a success or
+            error flash message.
+    """
     user = request.user
     if user.role == "Reader":
         try:
-            article = Article.objects.select_related(
-                'author'
-                ).get(id=article_id)
+            article = Article.objects.select_related("author").get(
+                id=article_id
+            )
             journalist = CustomUser.objects.get(id=article.author.id)
             user.journalist_subscriptions.add(journalist)
         except (Article.DoesNotExist, CustomUser.DoesNotExist):
@@ -321,13 +367,23 @@ def subscribe_journalist(request, article_id):
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def subscribe_publisher(request, article_id):
-    """subscribes to publisher"""
+    """Subscribe a Reader user to the publisher associated with a given article.
+
+    Args:
+        request (HttpRequest): The incoming authenticated HTTP request.
+        article_id (int): Primary key of the article whose publisher will be
+            subscribed to.
+
+    Returns:
+        HttpResponseRedirect: Redirect to the article list with a success or
+            error flash message.
+    """
     user = request.user
     if user.role == "Reader":
         try:
-            article = Article.objects.select_related(
-                'publisher'
-                ).get(id=article_id)
+            article = Article.objects.select_related("publisher").get(
+                id=article_id
+            )
             publisher = Publisher.objects.get(id=article.publisher.id)
             if publisher:
                 user.publisher_subscriptions.add(publisher)
@@ -337,7 +393,6 @@ def subscribe_publisher(request, article_id):
                 return redirect("newsletter:list_articles")
 
         except (Article.DoesNotExist, Publisher.DoesNotExist):
-
             error = "Article or Publisher not found"
             messages.error(request, error)
             return redirect("newsletter:list_articles")
@@ -353,11 +408,17 @@ def subscribe_publisher(request, article_id):
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def create_article(request):
-    """Creates a new article"""
-    user = request.user
-    # checks if user has permission to create articles
-    if user.has_perms(["newsletter.add_article"]):
+    """Display the article creation form and handle new article submissions.
 
+    Args:
+        request (HttpRequest): The incoming authenticated HTTP request.
+
+    Returns:
+        HttpResponse | HttpResponseRedirect: Rendered creation form on GET,
+            or a redirect to the article list on POST or permission failure.
+    """
+    user = request.user
+    if user.has_perms(["newsletter.add_article"]):
         if request.method == "POST":
             title = request.POST.get("title")
             content = request.POST.get("content")
@@ -376,17 +437,17 @@ def create_article(request):
                 author=user,
                 created_at=timezone.now(),
                 approved=False,
-                publisher=publisher
+                publisher=publisher,
             )
 
             return redirect(reverse("newsletter:list_articles"))
 
-        # Show form when page is first loaded (GET request)
+        # Render the creation form on initial GET request
         publishers = Publisher.objects.all()
         return render(
             request,
             "newsletter/create_article.html",
-            {"publishers": publishers}
+            {"publishers": publishers},
         )
 
     else:
@@ -398,9 +459,17 @@ def create_article(request):
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 @require_POST
 def delete_article(request, article_id):
-    """deletes requested article"""
+    """Delete an article if the user has permission and ownership/editor rights.
+
+    Args:
+        request (HttpRequest): The incoming authenticated POST request.
+        article_id (int): Primary key of the article to delete.
+
+    Returns:
+        HttpResponse | HttpResponseRedirect: Redirect to the article list, or
+            rendered list template with an error if the article is missing.
+    """
     user = request.user
-    # checks if user has permission to delete articles
     if user.has_perms(["newsletter.delete_article"]):
         try:
             article = Article.objects.get(id=article_id)
@@ -408,7 +477,7 @@ def delete_article(request, article_id):
                 article.delete()
                 return HttpResponseRedirect(
                     reverse("newsletter:list_articles")
-                    )
+                )
             else:
                 error = "You do not have permission to delete this article."
                 messages.error(request, error)
@@ -418,7 +487,7 @@ def delete_article(request, article_id):
             return render(
                 request,
                 "newsletter/list_articles.html",
-                {"error": "The article does not exist."}
+                {"error": "The article does not exist."},
             )
     else:
         error = "You do not have permission to delete this article."
@@ -428,16 +497,26 @@ def delete_article(request, article_id):
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def edit_article(request, article_id):
-    """Renders edit article page with article information"""
+    """Display the edit form for an article and process updates or approval.
+
+    If an Editor submits changes to an unapproved article, ``approve_article``
+    is triggered automatically.
+
+    Args:
+        request (HttpRequest): The incoming authenticated HTTP request.
+        article_id (int): Primary key of the article to edit.
+
+    Returns:
+        HttpResponse | HttpResponseRedirect: Rendered edit form on GET, or a
+            redirect to the article list after saving or on error.
+    """
     user = request.user
 
-    # checks if user has permission to edit articles
     if user.has_perms(["newsletter.change_article"]):
         try:
             article = Article.objects.select_related(
-                'author', 'publisher'
-                ).get(id=article_id)
-
+                "author", "publisher"
+            ).get(id=article_id)
         except Article.DoesNotExist:
             error = "The article does not exist."
             messages.error(request, error)
@@ -459,8 +538,7 @@ def edit_article(request, article_id):
                 article.content = new_content
                 article.publisher = publisher
 
-                # checks if user is an editor and if they can approve
-                # the article
+                # Automatically approve if submitted by an eligible Editor
                 if check_can_approve(user, article):
                     approve_article(request, article)
                 else:
@@ -472,15 +550,15 @@ def edit_article(request, article_id):
             messages.error(request, error)
             return redirect("newsletter:list_articles")
 
-        # Show form when page is first loaded (GET request)
-
+        # Render the edit form on initial GET request
         publishers = Publisher.objects.exclude(name=article.publisher)
         return render(
-            request, "newsletter/edit_article.html",
+            request,
+            "newsletter/edit_article.html",
             {
                 "article": article,
-                "publishers": publishers
-            }
+                "publishers": publishers,
+            },
         )
     else:
         error = "You do not have permission to edit articles."
@@ -490,44 +568,50 @@ def edit_article(request, article_id):
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def list_articles(request):
-    """Renders list of all articles on the page"""
+    """Display a role-filtered list of articles available to the current user.
+
+    Journalists see their own articles, Editors see all articles, and Readers
+    see only approved articles.
+
+    Args:
+        request (HttpRequest): The incoming authenticated HTTP request.
+
+    Returns:
+        HttpResponse: Rendered ``newsletter/list_articles.html`` template, or
+            ``grabsomore/welcome.html`` with an error if the user lacks view
+            permissions.
+    """
     user = request.user
 
-    # checks if user has permission to view articles
     if user.has_perms(["newsletter.view_article"]):
         edit_perm = False
 
-        # checks if user has permission to edit articles
         if user.has_perms(["newsletter.change_article"]):
             edit_perm = True
 
-            # checks if user is a Journalist
             if user.role == "Journalist":
                 articles = Article.objects.select_related(
                     "author", "publisher"
-                    ).filter(author=user)
-
+                ).filter(author=user)
             else:
                 articles = Article.objects.select_related(
                     "author", "publisher"
-                    ).all()
-
+                ).all()
         else:
-            articles = articles = Article.objects.select_related(
+            articles = Article.objects.select_related(
                 "author", "publisher"
-                ).filter(approved=True)
+            ).filter(approved=True)
 
-        # checks if user can create articles
-        if user.has_perms(["newsletter.add_article"]):
-            create_perm = True
-        else:
-            create_perm = False
+        create_perm = user.has_perms(["newsletter.add_article"])
 
         return render(
-            request, "newsletter/list_articles.html", {
+            request,
+            "newsletter/list_articles.html",
+            {
                 "articles": articles,
                 "edit_perm": edit_perm,
-                "create_perm": create_perm}
+                "create_perm": create_perm,
+            },
         )
     else:
         return render(
@@ -539,18 +623,30 @@ def list_articles(request):
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def display_article(request, article_id):
-    """Renders a requested article page with article information"""
+    """Render the detail page for a single article if the user may view it.
+
+    Readers can only view approved articles; Journalists and Editors can view
+    articles they have edit access to.
+
+    Args:
+        request (HttpRequest): The incoming authenticated HTTP request.
+        article_id (int): Primary key of the article to display.
+
+    Returns:
+        HttpResponse | HttpResponseRedirect: Rendered ``newsletter/article.html``
+            template, or a redirect to the article list if not found/permitted.
+    """
     user = request.user
 
     try:
-        article = Article.objects.select_related(
-            'author', 'publisher'
-            ).get(id=article_id)
-
+        article = Article.objects.select_related("author", "publisher").get(
+            id=article_id
+        )
     except Article.DoesNotExist:
         error = "Article not found."
         messages.error(request, error)
         return redirect("newsletter:list_articles")
+
     if user.role == "Reader":
         if article.approved:
             return render(
@@ -573,11 +669,17 @@ def display_article(request, article_id):
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def create_newsletter(request):
-    """Creates a new Newsletter"""
-    user = request.user
-    # checks if user has permission to create newsletters
-    if user.has_perms(["newsletter.add_newsletter"]):
+    """Display the newsletter creation form and handle new newsletter submissions.
 
+    Args:
+        request (HttpRequest): The incoming authenticated HTTP request.
+
+    Returns:
+        HttpResponse | HttpResponseRedirect: Rendered creation form on GET,
+            or a redirect to the newsletter list on POST or permission failure.
+    """
+    user = request.user
+    if user.has_perms(["newsletter.add_newsletter"]):
         if request.method == "POST":
             title = request.POST.get("title")
             description = request.POST.get("description")
@@ -591,16 +693,13 @@ def create_newsletter(request):
                 title=title,
                 description=description,
                 author=user,
-                created_at=timezone.now()
+                created_at=timezone.now(),
             )
 
             return redirect(reverse("newsletter:list_newsletters"))
 
-        # Show form when page is first loaded (GET request)
-        return render(
-            request,
-            "newsletter/create_newsletter.html"
-        )
+        # Render the creation form on initial GET request
+        return render(request, "newsletter/create_newsletter.html")
 
     else:
         error = "You do not have permission to create newsletters."
@@ -611,9 +710,17 @@ def create_newsletter(request):
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 @require_POST
 def delete_newsletter(request, newsletter_id):
-    """deletes requested newsletter"""
+    """Delete a newsletter if the user has permission and ownership/editor rights.
+
+    Args:
+        request (HttpRequest): The incoming authenticated POST request.
+        newsletter_id (int): Primary key of the newsletter to delete.
+
+    Returns:
+        HttpResponseRedirect: Redirect to the newsletter list with an error
+            flash message if deletion fails or is unauthorized.
+    """
     user = request.user
-    # checks if user has permission to delete newsletters
     if user.has_perms(["newsletter.delete_newsletter"]):
         try:
             newsletter = Newsletter.objects.get(id=newsletter_id)
@@ -621,7 +728,7 @@ def delete_newsletter(request, newsletter_id):
                 newsletter.delete()
                 return HttpResponseRedirect(
                     reverse("newsletter:list_newsletters")
-                    )
+                )
             else:
                 error = "You do not have permission to delete this newsletter."
                 messages.error(request, error)
@@ -640,16 +747,24 @@ def delete_newsletter(request, newsletter_id):
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def edit_newsletter(request, newsletter_id):
-    """Renders edit newsletter page with newsletter information"""
+    """Display the edit form for a newsletter and handle title/description/article updates.
+
+    Args:
+        request (HttpRequest): The incoming authenticated HTTP request.
+        newsletter_id (int): Primary key of the newsletter to edit.
+
+    Returns:
+        HttpResponse | HttpResponseRedirect: Rendered edit form on GET, or a
+            redirect to the newsletter list after saving or on error.
+    """
     user = request.user
-    # checks if user has permission to edit newsletters
     if user.has_perms(["newsletter.change_newsletter"]):
         try:
-            newsletter = Newsletter.objects.select_related(
-                "author"
-                ).prefetch_related(
-                    "articles"
-                    ).get(id=newsletter_id)
+            newsletter = (
+                Newsletter.objects.select_related("author")
+                .prefetch_related("articles")
+                .get(id=newsletter_id)
+            )
             articles = newsletter.articles.filter(approved=True)
 
         except Newsletter.DoesNotExist:
@@ -680,12 +795,14 @@ def edit_newsletter(request, newsletter_id):
             messages.error(request, error)
             return redirect("newsletter:list_newsletters")
 
-        # Show form when page is first loaded (GET request)
+        # Render the edit form on initial GET request
         return render(
             request,
             "newsletter/edit_newsletter.html",
-            {"newsletter": newsletter,
-             "articles": articles}
+            {
+                "newsletter": newsletter,
+                "articles": articles,
+            },
         )
     else:
         error = "You do not have permission to edit newsletters."
@@ -695,30 +812,40 @@ def edit_newsletter(request, newsletter_id):
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def list_newsletters(request):
-    """Renders list of all newsletters on the page"""
+    """Display a role-filtered list of newsletters available to the current user.
+
+    Journalists see only their own newsletters, while Editors and Readers see
+    all newsletters.
+
+    Args:
+        request (HttpRequest): The incoming authenticated HTTP request.
+
+    Returns:
+        HttpResponse | HttpResponseRedirect: Rendered
+            ``newsletter/list_newsletters.html`` template, or a redirect to
+            the welcome page if the user lacks view permissions.
+    """
     user = request.user
 
     if user.has_perms(["newsletter.view_newsletter"]):
-        # checks if user is a Journalist
         if user.role == "Journalist":
-            newsletters = Newsletter.objects.select_related(
-                "author").filter(author=user)
+            newsletters = Newsletter.objects.select_related("author").filter(
+                author=user
+            )
+        else:
+            newsletters = Newsletter.objects.select_related("author").all()
 
-        else:
-            newsletters = Newsletter.objects.select_related(
-                "author").all()
-        edit_perm = False
-        if user.has_perms(["newsletter.change_newsletter"]):
-            edit_perm = True
-        if user.has_perms(["newsletter.add_newsletter"]):
-            create_perm = True
-        else:
-            create_perm = False
+        edit_perm = user.has_perms(["newsletter.change_newsletter"])
+        create_perm = user.has_perms(["newsletter.add_newsletter"])
+
         return render(
-            request, "newsletter/list_newsletters.html", {
+            request,
+            "newsletter/list_newsletters.html",
+            {
                 "newsletters": newsletters,
                 "edit_perm": edit_perm,
-                "create_perm": create_perm}
+                "create_perm": create_perm,
+            },
         )
     else:
         error = "You do not have permission to view newsletters."
@@ -728,16 +855,28 @@ def list_newsletters(request):
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def display_newsletter(request, newsletter_id):
-    """Renders a requested newsletter page with newsletter information"""
+    """Render the detail page for a newsletter and its associated articles.
+
+    Editors and the newsletter's author see all attached articles; Readers see
+    only approved articles.
+
+    Args:
+        request (HttpRequest): The incoming authenticated HTTP request.
+        newsletter_id (int): Primary key of the newsletter to display.
+
+    Returns:
+        HttpResponse | HttpResponseRedirect: Rendered
+            ``newsletter/newsletter.html`` template, or a redirect to the
+            newsletter list if missing or unauthorized.
+    """
     user = request.user
 
     try:
-        newsletter = Newsletter.objects.select_related(
-            "author"
-            ).prefetch_related(
-                "articles"
-                ).get(id=newsletter_id)
-
+        newsletter = (
+            Newsletter.objects.select_related("author")
+            .prefetch_related("articles")
+            .get(id=newsletter_id)
+        )
     except Newsletter.DoesNotExist:
         error = "Newsletter does not exist."
         messages.error(request, error)
@@ -748,14 +887,14 @@ def display_newsletter(request, newsletter_id):
         return render(
             request,
             "newsletter/newsletter.html",
-            {"newsletter": newsletter, "articles": articles}
+            {"newsletter": newsletter, "articles": articles},
         )
     elif user.role == "Reader":
         articles = newsletter.articles.filter(approved=True)
         return render(
             request,
             "newsletter/newsletter.html",
-            {"newsletter": newsletter, "articles": articles}
+            {"newsletter": newsletter, "articles": articles},
         )
     else:
         error = "Newsletter not found."
@@ -765,13 +904,21 @@ def display_newsletter(request, newsletter_id):
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def add_article(request, newsletter_id):
-    """Renders add article page with selectable articles"""
+    """Display selectable articles and attach chosen articles to a newsletter.
+
+    Args:
+        request (HttpRequest): The incoming authenticated HTTP request.
+        newsletter_id (int): Primary key of the target newsletter.
+
+    Returns:
+        HttpResponse | HttpResponseRedirect: Rendered selection form on GET,
+            or a redirect to the newsletter list on POST or error.
+    """
     user = request.user
     if user.has_perms(["newsletter.change_newsletter"]):
         try:
             newsletter = Newsletter.objects.get(id=newsletter_id)
             articles = list(newsletter.articles.all())
-
         except Newsletter.DoesNotExist:
             error = "The newsletter does not exist."
             messages.error(request, error)
@@ -784,19 +931,20 @@ def add_article(request, newsletter_id):
 
             return redirect(reverse("newsletter:list_newsletters"))
 
-        # Show form when page is first loaded (GET request)
+        # Exclude articles already attached to the newsletter
         if articles is None:
             pass
         else:
-            article_ids = []
-            for article in articles:
-                article_ids.append(article.id)
+            article_ids = [article.id for article in articles]
             all_articles = Article.objects.exclude(pk__in=article_ids)
+
         return render(
             request,
             "newsletter/add_article.html",
-            {"newsletter": newsletter,
-             "all_articles": all_articles}
+            {
+                "newsletter": newsletter,
+                "all_articles": all_articles,
+            },
         )
 
     else:
@@ -807,11 +955,20 @@ def add_article(request, newsletter_id):
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def create_publisher(request):
-    """Creates a new Publisher"""
-    current_user = request.user
-    # checks if user has permission to create publishers
-    if current_user.has_perms(["newsletter.add_publisher"]):
+    """Display the publisher creation form and create a new Publisher record.
 
+    Associates the newly created publisher with the requesting user inside an
+    atomic database transaction.
+
+    Args:
+        request (HttpRequest): The incoming authenticated HTTP request.
+
+    Returns:
+        HttpResponse | HttpResponseRedirect: Rendered creation form on GET,
+            or a redirect to the publisher list (or back to form on error).
+    """
+    current_user = request.user
+    if current_user.has_perms(["newsletter.add_publisher"]):
         if request.method == "POST":
             name = request.POST.get("name")
 
@@ -823,21 +980,20 @@ def create_publisher(request):
                 with transaction.atomic():
                     Publisher.objects.get_or_create(
                         name=name,
-                        creator=current_user
+                        creator=current_user,
                     )[0]
                     current_user.publisher.add(
-                        Publisher.objects.get(name=name))
+                        Publisher.objects.get(name=name)
+                    )
                     return redirect(reverse("newsletter:list_publishers"))
 
             except IntegrityError:
                 error = "Publisher with this name already exists."
                 messages.error(request, error)
                 return redirect("newsletter:create_publisher")
-        # Show form when page is first loaded (GET request)
-        return render(
-            request,
-            "newsletter/create_publisher.html"
-        )
+
+        # Render the creation form on initial GET request
+        return render(request, "newsletter/create_publisher.html")
 
     else:
         error = "You do not have permission to create publishers."
@@ -847,14 +1003,21 @@ def create_publisher(request):
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def edit_publisher(request, publisher_id):
-    """Renders edit publisher page with publisher information"""
+    """Display the edit form for a publisher and update its name or staff members.
+
+    Args:
+        request (HttpRequest): The incoming authenticated HTTP request.
+        publisher_id (int): Primary key of the publisher to edit.
+
+    Returns:
+        HttpResponse | HttpResponseRedirect: Rendered edit form on GET, or a
+            redirect to the publisher list after saving or on error.
+    """
     current_user = request.user
-    # checks if user has permission to edit publishers
     if current_user.has_perms(["newsletter.change_publisher"]):
         try:
             publisher = Publisher.objects.get(id=publisher_id)
             users = CustomUser.objects.filter(publisher=publisher.pk)
-
         except Publisher.DoesNotExist:
             error = "The publisher does not exist."
             messages.error(request, error)
@@ -879,11 +1042,11 @@ def edit_publisher(request, publisher_id):
 
             return redirect(reverse("newsletter:list_publishers"))
 
-        # Show form when page is first loaded (GET request)
+        # Render the edit form on initial GET request
         return render(
             request,
             "newsletter/edit_publisher.html",
-            {"publisher": publisher, "users": users}
+            {"publisher": publisher, "users": users},
         )
     else:
         error = "You do not have permission to edit publishers."
@@ -893,23 +1056,31 @@ def edit_publisher(request, publisher_id):
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def list_publishers(request):
-    """Renders list of all publishers on the page"""
+    """Display a list of publishers created by the current user.
+
+    Args:
+        request (HttpRequest): The incoming authenticated HTTP request.
+
+    Returns:
+        HttpResponse | HttpResponseRedirect: Rendered
+            ``newsletter/list_publishers.html`` template, or a redirect to
+            the welcome page if the user lacks view permissions.
+    """
     current_user = request.user
 
     if current_user.has_perms(["newsletter.view_publisher"]):
         publishers = Publisher.objects.filter(creator=current_user)
-        edit_perm = False
-        if current_user.has_perms(["newsletter.change_publisher"]):
-            edit_perm = True
-        if current_user.has_perms(["newsletter.add_publisher"]):
-            create_perm = True
-        else:
-            create_perm = False
+        edit_perm = current_user.has_perms(["newsletter.change_publisher"])
+        create_perm = current_user.has_perms(["newsletter.add_publisher"])
+
         return render(
-            request, "newsletter/list_publishers.html", {
+            request,
+            "newsletter/list_publishers.html",
+            {
                 "publishers": publishers,
                 "edit_perm": edit_perm,
-                "create_perm": create_perm}
+                "create_perm": create_perm,
+            },
         )
     else:
         error = "You do not have permission to view publishers."
@@ -920,16 +1091,24 @@ def list_publishers(request):
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 @require_POST
 def delete_publisher(request, publisher_id):
-    """deletes requested publisher"""
+    """Delete a publisher if the user has delete permissions.
+
+    Args:
+        request (HttpRequest): The incoming authenticated POST request.
+        publisher_id (int): Primary key of the publisher to delete.
+
+    Returns:
+        HttpResponseRedirect: Redirect to the publisher list with an error
+            flash message if deletion fails or is unauthorized.
+    """
     current_user = request.user
-    # checks if user has permission to delete publishers
     if current_user.has_perms(["newsletter.delete_publisher"]):
         try:
             publisher = Publisher.objects.get(id=publisher_id)
             publisher.delete()
             return HttpResponseRedirect(
                 reverse("newsletter:list_publishers")
-                )
+            )
         except Publisher.DoesNotExist:
             error = "The publisher does not exist."
             messages.error(request, error)
@@ -943,17 +1122,26 @@ def delete_publisher(request, publisher_id):
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def add_users(request, publisher_id):
-    """Renders add users page with selectable users"""
+    """Display eligible staff users and assign selected users to a publisher.
+
+    Excludes Readers, users without a role, and users already assigned to the
+    target publisher.
+
+    Args:
+        request (HttpRequest): The incoming authenticated HTTP request.
+        publisher_id (int): Primary key of the target publisher.
+
+    Returns:
+        HttpResponse | HttpResponseRedirect: Rendered user selection form on
+            GET, or a redirect to the publisher list on POST or error.
+    """
     current_user = request.user
     if current_user.has_perms(["newsletter.change_publisher"]):
         try:
             publisher = Publisher.objects.get(id=publisher_id)
             users = CustomUser.objects.exclude(
-                Q(publisher=publisher) |
-                Q(role="Reader") |
-                Q(role=None)
+                Q(publisher=publisher) | Q(role="Reader") | Q(role=None)
             )
-
         except Publisher.DoesNotExist:
             error = "The publisher does not exist."
             messages.error(request, error)
@@ -972,13 +1160,14 @@ def add_users(request, publisher_id):
 
             return redirect(reverse("newsletter:list_publishers"))
 
-        # Show form when page is first loaded (GET request)
-
+        # Render the user selection form on initial GET request
         return render(
             request,
             "newsletter/add_users.html",
-            {"publisher": publisher,
-                "all_users": users}
+            {
+                "publisher": publisher,
+                "all_users": users,
+            },
         )
 
     else:
