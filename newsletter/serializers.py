@@ -1,12 +1,15 @@
+"""Django REST Framework serializers for newsletter and user models."""
+
 from rest_framework import serializers
 from .models import Article, Newsletter
 from django.contrib.auth import get_user_model
 
 
 class ArticleSerializer(serializers.ModelSerializer):
-    """Serializer for the Article model."""
+    """Serializer for the :class:`~newsletter.models.Article` model."""
 
     class Meta:
+        """Metadata configuration for :class:`ArticleSerializer`."""
         model = Article
         fields = [
             "title",
@@ -19,17 +22,19 @@ class ArticleSerializer(serializers.ModelSerializer):
 
 
 class NewsletterSerializer(serializers.ModelSerializer):
-    """Serializer for the Newsletter model."""
+    """Serializer for the :class:`~newsletter.models.Newsletter` model."""
 
     class Meta:
+        """Metadata configuration for :class:`NewsletterSerializer`."""
         model = Newsletter
         fields = ["title", "description", "author", "created_at", "articles"]
 
 
 class UserSerializer(serializers.ModelSerializer):
-    """Serializer for the CustomUser model."""
+    """Serializer for the :class:`~grabsomore.models.CustomUser` model."""
 
     class Meta:
+        """Metadata configuration for :class:`UserSerializer`."""
         User = get_user_model()
         model = User
         fields = [
