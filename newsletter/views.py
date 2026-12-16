@@ -448,16 +448,14 @@ def create_article(request):
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 @require_POST
 def delete_article(request, article_id):
-    """Delete an article if the user has permission and ownership/editor
+    """Delete an article if the user has permission and ownership or editor
     rights.
 
-    Args:
-        request (HttpRequest): The incoming authenticated POST request.
-        article_id (int): Primary key of the article to delete.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Redirect to the article list, or
-            rendered list template with an error if the article is missing.
+    :param HttpRequest request: Incoming authenticated ``POST`` request.
+    :param int article_id: Primary key of the :class:`Article` to delete.
+    :return: Redirect to the article list, or rendered list template with an
+        error if the article is missing.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     user = request.user
     if user.has_perms(["newsletter.delete_article"]):
