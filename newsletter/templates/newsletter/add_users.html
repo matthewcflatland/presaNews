@@ -1,4 +1,4 @@
-<!-- newsletter/templates/newsletter/add_articles.html --> 
+<!-- newsletter/templates/newsletter/add_users.html --> 
 {% extends 'base.html' %} 
 {% block title %} 
   Add Publisher Users
@@ -24,7 +24,7 @@
             {% for user in all_users %}
                 <tbody>
                     <tr>
-                        <td>{{ user.username }}</a></td>
+                        <td>{{ user.username }}</td>
                         <td>{{ user.role }}</td>
                         <td><input type="checkbox" id="users" name="users" value="{{ user.id }}"></td>
                     </tr>

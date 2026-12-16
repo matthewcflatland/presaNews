@@ -1029,7 +1029,6 @@ def edit_publisher(request, publisher_id):
             if remove_publisher != "none":
                 user = CustomUser.objects.get(id=remove_publisher)
                 user.publisher.remove(publisher)
-                user.save()
 
             publisher.name = new_name
             publisher.save()
@@ -1143,14 +1142,13 @@ def add_users(request, publisher_id):
 
         if request.method == "POST":
             temp_users = request.POST.getlist("users")
-            new_users = CustomUser.objects.filter(pk__in=temp_users)
+            valid_user_ids = [
+                int(uid) for uid in temp_users if uid.isdigit()
+            ]
+            new_users = CustomUser.objects.filter(pk__in=valid_user_ids)
 
             for user in new_users:
-                if publisher in user.publisher.all():
-                    pass
-                else:
-                    user.publisher.add(publisher)
-                    user.save()
+                user.publisher.add(publisher)
 
             return redirect(reverse("newsletter:list_publishers"))
 
