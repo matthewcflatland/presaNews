@@ -322,13 +322,11 @@ def reset_user_password(request, token):
     """Validate a password reset token from a link and render the new-password
     form.
 
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-        token (str): The raw reset token extracted from the URL path.
-
-    Returns:
-        HttpResponse: Rendered ``grabsomore/password_reset.html`` if valid,
-            or the corresponding expired/invalid error template.
+    :param HttpRequest request: Incoming HTTP request.
+    :param str token: Raw reset token extracted from the URL path.
+    :return: Rendered ``grabsomore/password_reset.html`` if valid, or the
+        corresponding expired or invalid error template.
+    :rtype: HttpResponse
     """
     hashed_token = sha256(token.encode()).hexdigest()
 
