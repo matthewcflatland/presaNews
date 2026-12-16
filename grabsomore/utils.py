@@ -50,8 +50,9 @@ def create_editor():
     """Retrieve or create the Editor group with article, newsletter, and
     publisher permissions.
 
-    Returns:
-        Group: The ``"Editor"`` Django Group instance.
+    :return: The ``"Editor"`` :class:`~django.contrib.auth.models.Group`
+        instance.
+    :rtype: Group
     """
     return _get_or_create_group(
         name="Editor",
