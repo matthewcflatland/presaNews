@@ -551,7 +551,7 @@ def edit_article(request, article_id):
             return redirect("newsletter:list_articles")
 
         # Render the edit form on initial GET request
-        publishers = Publisher.objects.exclude(name=article.publisher)
+        publishers = Publisher.objects.exclude(pk=article.publisher_id)
         return render(
             request,
             "newsletter/edit_article.html",
