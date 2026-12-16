@@ -974,13 +974,11 @@ def edit_publisher(request, publisher_id):
     """Display the edit form for a publisher and update its name or staff
     members.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-        publisher_id (int): Primary key of the publisher to edit.
-
-    Returns:
-        HttpResponse | HttpResponseRedirect: Rendered edit form on GET, or a
-            redirect to the publisher list after saving or on error.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :param int publisher_id: Primary key of the :class:`Publisher` to edit.
+    :return: Rendered edit form on ``GET``, or a redirect to the publisher
+        list after saving or on error.
+    :rtype: HttpResponse | HttpResponseRedirect
     """
     current_user = request.user
     if current_user.has_perms(["newsletter.change_publisher"]):
