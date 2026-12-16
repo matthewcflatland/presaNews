@@ -48,7 +48,7 @@ def get_publisher(pub_id):
         is ``"none"`` or no matching record exists.
     :rtype: Publisher | None
     """
-    
+
     if pub_id == "none":
         return None
     try:
@@ -58,21 +58,20 @@ def get_publisher(pub_id):
 
 
 def check_can_edit(user, article):
-    """Check whether a user has permission to edit or delete an
-    article/newsletter.
+    """Check whether a user has permission to edit or delete an article or
+    newsletter.
 
     Editors can edit any item, while Journalists can only edit items they
     authored.
 
-    Args:
-        user (CustomUser): The user attempting the action.
-        article (Article | Newsletter): The object with an ``author`` attribute
-            to check ownership against.
-
-    Returns:
-        bool: ``True`` if the user is allowed to edit the object, ``False``
-            otherwise.
+    :param CustomUser user: User attempting the edit or delete action.
+    :param Article | Newsletter article: Object with an ``author`` attribute
+        to check ownership against.
+    :return: ``True`` if the user is allowed to edit the object, ``False``
+        otherwise.
+    :rtype: bool
     """
+
     if user.role == "Editor":
         return True
     if user.role == "Journalist":
