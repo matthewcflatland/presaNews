@@ -331,14 +331,11 @@ def view_subscriptions(request):
 def subscribe_journalist(request, article_id):
     """Subscribe a Reader user to the author of a given article.
 
-    Args:
-        request (HttpRequest): The incoming authenticated HTTP request.
-        article_id (int): Primary key of the article whose author will be
-            subscribed to.
-
-    Returns:
-        HttpResponseRedirect: Redirect to the article list with a success or
-            error flash message.
+    :param HttpRequest request: Incoming authenticated HTTP request.
+    :param int article_id: Primary key of the :class:`Article` whose author
+        will be subscribed to.
+    :return: Redirect to the article list with a success or error message.
+    :rtype: HttpResponseRedirect
     """
     user = request.user
     if user.role == "Reader":
