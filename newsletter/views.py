@@ -1,4 +1,5 @@
-"""Views and REST API endpoints for articles, newsletters, publishers, and subscriptions."""
+"""Views and REST API endpoints for articles, newsletters, publishers, and
+subscriptions."""
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -78,7 +79,8 @@ def api_approved(request):
 @authentication_classes((TokenAuthentication,))
 @permission_classes((IsAuthenticated,))
 def api_view_subscriptions(request):
-    """Retrieve approved articles matching the authenticated user's subscriptions.
+    """Retrieve approved articles matching the authenticated user's
+    subscriptions.
 
     Args:
         request (Request): Authenticated DRF GET request.
@@ -301,7 +303,8 @@ def api_view_articles(request):
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def view_subscriptions(request):
-    """Render approved articles from the user's subscribed journalists and publishers.
+    """Render approved articles from the user's subscribed journalists and
+    publishers.
 
     Args:
         request (HttpRequest): The incoming authenticated HTTP request.
@@ -368,7 +371,8 @@ def subscribe_journalist(request, article_id):
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def subscribe_publisher(request, article_id):
-    """Subscribe a Reader user to the publisher associated with a given article.
+    """Subscribe a Reader user to the publisher associated with a given
+    article.
 
     Args:
         request (HttpRequest): The incoming authenticated HTTP request.
@@ -459,7 +463,8 @@ def create_article(request):
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 @require_POST
 def delete_article(request, article_id):
-    """Delete an article if the user has permission and ownership/editor rights.
+    """Delete an article if the user has permission and ownership/editor
+    rights.
 
     Args:
         request (HttpRequest): The incoming authenticated POST request.
@@ -633,8 +638,9 @@ def display_article(request, article_id):
         article_id (int): Primary key of the article to display.
 
     Returns:
-        HttpResponse | HttpResponseRedirect: Rendered ``newsletter/article.html``
-            template, or a redirect to the article list if not found/permitted.
+        HttpResponse | HttpResponseRedirect: Rendered
+            ``newsletter/article.html`` template, or a redirect to the article
+            list if not found/permitted.
     """
     user = request.user
 
@@ -669,7 +675,8 @@ def display_article(request, article_id):
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def create_newsletter(request):
-    """Display the newsletter creation form and handle new newsletter submissions.
+    """Display the newsletter creation form and handle new newsletter
+    submissions.
 
     Args:
         request (HttpRequest): The incoming authenticated HTTP request.
@@ -710,7 +717,8 @@ def create_newsletter(request):
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 @require_POST
 def delete_newsletter(request, newsletter_id):
-    """Delete a newsletter if the user has permission and ownership/editor rights.
+    """Delete a newsletter if the user has permission and ownership/editor
+    rights.
 
     Args:
         request (HttpRequest): The incoming authenticated POST request.
@@ -747,7 +755,8 @@ def delete_newsletter(request, newsletter_id):
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def edit_newsletter(request, newsletter_id):
-    """Display the edit form for a newsletter and handle title/description/article updates.
+    """Display the edit form for a newsletter and handle
+    title/description/article updates.
 
     Args:
         request (HttpRequest): The incoming authenticated HTTP request.
@@ -812,7 +821,8 @@ def edit_newsletter(request, newsletter_id):
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def list_newsletters(request):
-    """Display a role-filtered list of newsletters available to the current user.
+    """Display a role-filtered list of newsletters available to the current
+    user.
 
     Journalists see only their own newsletters, while Editors and Readers see
     all newsletters.
@@ -997,7 +1007,8 @@ def create_publisher(request):
 
 @login_required(login_url=reverse_lazy("grabsomore:login"))
 def edit_publisher(request, publisher_id):
-    """Display the edit form for a publisher and update its name or staff members.
+    """Display the edit form for a publisher and update its name or staff
+    members.
 
     Args:
         request (HttpRequest): The incoming authenticated HTTP request.
@@ -1099,9 +1110,7 @@ def delete_publisher(request, publisher_id):
         try:
             publisher = Publisher.objects.get(id=publisher_id)
             publisher.delete()
-            return HttpResponseRedirect(
-                reverse("newsletter:list_publishers")
-            )
+            return HttpResponseRedirect(reverse("newsletter:list_publishers"))
         except Publisher.DoesNotExist:
             error = "The publisher does not exist."
             messages.error(request, error)
@@ -1142,9 +1151,7 @@ def add_users(request, publisher_id):
 
         if request.method == "POST":
             temp_users = request.POST.getlist("users")
-            valid_user_ids = [
-                int(uid) for uid in temp_users if uid.isdigit()
-            ]
+            valid_user_ids = [int(uid) for uid in temp_users if uid.isdigit()]
             new_users = CustomUser.objects.filter(pk__in=valid_user_ids)
 
             for user in new_users:
