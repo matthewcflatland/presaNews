@@ -141,6 +141,14 @@ class SingleArticleAPITestCase(APITestCase):
             publisher=self.testpublisher,
             approved=False
         )
+        self.article2 = Article.objects.create(
+            title="test Article 2",
+            content="test article",
+            author=self.journalist,
+            created_at=datetime.now(),
+            publisher=self.testpublisher,
+            approved=True
+        )
 
         self.url = reverse(
             'api_article', kwargs={'article_id': self.article1.pk})
@@ -227,6 +235,18 @@ class SingleArticleAPITestCase(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['approved'], True)
         mock_fetch.assert_called()
+
+    def test_api_approve(self):
+        """Testing API_Approved for an unauthenticated request"""
+        data = {"article_id": self.article2.id}
+        url = reverse('api_approved')
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.token_e}")
+        response = self.client.put(url, data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.token_e}")
+        response = self.client.put(self.url, data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_api_delete_article_reader(self):
         """testing API endpoint reader role deleting an article"""
@@ -552,3 +572,4 @@ class NewsletterTestCase(TestCase):
         self.assertEqual(response.status_code, status.HTTP_302_FOUND)
         newsletter = Newsletter.objects.get(id=self.newsletter4.pk)
         self.assertEqual(newsletter.title, "updated2")
+
