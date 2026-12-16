@@ -68,13 +68,11 @@ def login_user(request):
 def account_selector(request):
     """Render the account-type selection step prior to user registration.
 
-    Args:
-        request (HttpRequest): The incoming HTTP request.
-
-    Returns:
-        HttpResponse: Rendered ``grabsomore/account_type.html`` on GET, or
-            ``grabsomore/register.html`` pre-populated with ``account_type``
-            on POST.
+    :param HttpRequest request: Incoming HTTP request.
+    :return: Rendered ``grabsomore/account_type.html`` on ``GET``, or
+        ``grabsomore/register.html`` pre-populated with ``account_type`` on
+        ``POST``.
+    :rtype: HttpResponse
     """
     if request.method == "POST":
         account_type = request.POST.get("account_type")
