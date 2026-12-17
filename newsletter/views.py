@@ -1011,8 +1011,13 @@ def edit_publisher(request, publisher_id):
                 return redirect("newsletter:list_publishers")
 
             if remove_publisher != "none":
-                user = CustomUser.objects.get(id=remove_publisher)
-                user.publisher.remove(publisher)
+                try:
+                    user = CustomUser.objects.get(id=remove_publisher)
+                    user.publisher.remove(publisher)
+                except (CustomUser.DoesNotExist, ValueError):
+                    error = "Selected user does not exist."
+                    messages.error(request, error)
+                    return redirect("newsletter:list_publishers")
 
             publisher.name = new_name
             publisher.save()
