@@ -181,6 +181,7 @@
 <span class="sd">    :rtype: HttpResponse | HttpResponseRedirect</span>
 <span class="sd">    """</span>
     <span class="n">account_type</span> <span class="o">=</span> <span class="s2">"default"</span>
+    <span class="n">VALID_ACCOUNT_TYPES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"Reader"</span><span class="p">,</span> <span class="s2">"Editor"</span><span class="p">,</span> <span class="s2">"Journalist"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">"POST"</span><span class="p">:</span>
         <span class="n">username</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"username"</span><span class="p">)</span>
         <span class="n">account_type</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"account_type"</span><span class="p">)</span>
@@ -191,67 +192,67 @@
                 <span class="s2">"grabsomore/register.html"</span><span class="p">,</span>
                 <span class="p">{</span><span class="s2">"account_type"</span><span class="p">:</span> <span class="n">account_type</span><span class="p">},</span>
             <span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">password</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"password"</span><span class="p">)</span>
-            <span class="n">confirm_password</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"confirm_password"</span><span class="p">)</span>
-            <span class="n">email</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"email"</span><span class="p">)</span>
+        <span class="n">password</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"password"</span><span class="p">)</span>
+        <span class="n">confirm_password</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"confirm_password"</span><span class="p">)</span>
+        <span class="n">email</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"email"</span><span class="p">)</span>
 
-            <span class="k">if</span> <span class="n">password</span> <span class="o">==</span> <span class="n">confirm_password</span><span class="p">:</span>
-                <span class="k">try</span><span class="p">:</span>
-                    <span class="k">with</span> <span class="n">transaction</span><span class="o">.</span><span class="n">atomic</span><span class="p">():</span>
-                        <span class="n">user</span> <span class="o">=</span> <span class="n">CustomUser</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">create_user</span><span class="p">(</span>
-                            <span class="n">username</span><span class="o">=</span><span class="n">username</span><span class="p">,</span>
-                            <span class="n">password</span><span class="o">=</span><span class="n">password</span><span class="p">,</span>
-                            <span class="n">email</span><span class="o">=</span><span class="n">email</span><span class="p">,</span>
-                            <span class="n">role</span><span class="o">=</span><span class="n">account_type</span><span class="p">,</span>
-                        <span class="p">)</span>
-                        <span class="n">Token</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get_or_create</span><span class="p">(</span><span class="n">user</span><span class="o">=</span><span class="n">user</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">account_type</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">VALID_ACCOUNT_TYPES</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+                <span class="n">request</span><span class="p">,</span>
+                <span class="s2">"grabsomore/account_type.html"</span><span class="p">,</span>
+                <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="s2">"Invalid account type selected."</span><span class="p">},</span>
+            <span class="p">)</span>
 
-                        <span class="k">if</span> <span class="n">account_type</span> <span class="o">==</span> <span class="s2">"Reader"</span><span class="p">:</span>
-                            <span class="n">reader_group</span> <span class="o">=</span> <span class="n">create_reader</span><span class="p">()</span>
-                            <span class="n">user</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">reader_group</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">password</span> <span class="o">!=</span> <span class="n">confirm_password</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+                <span class="n">request</span><span class="p">,</span>
+                <span class="s2">"grabsomore/register.html"</span><span class="p">,</span>
+                <span class="p">{</span>
+                    <span class="s2">"error"</span><span class="p">:</span> <span class="s2">"Passwords do not match."</span><span class="p">,</span>
+                    <span class="s2">"account_type"</span><span class="p">:</span> <span class="n">account_type</span><span class="p">,</span>
+                <span class="p">},</span>
+            <span class="p">)</span>
 
-                        <span class="k">elif</span> <span class="n">account_type</span> <span class="o">==</span> <span class="s2">"Editor"</span><span class="p">:</span>
-                            <span class="n">editor_group</span> <span class="o">=</span> <span class="n">create_editor</span><span class="p">()</span>
-                            <span class="n">user</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">editor_group</span><span class="p">)</span>
-                            <span class="n">user</span><span class="o">.</span><span class="n">journalist_subscriptions</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
-                            <span class="n">user</span><span class="o">.</span><span class="n">publisher_subscriptions</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
-
-                        <span class="k">elif</span> <span class="n">account_type</span> <span class="o">==</span> <span class="s2">"Journalist"</span><span class="p">:</span>
-                            <span class="n">journalist_group</span> <span class="o">=</span> <span class="n">create_journalist</span><span class="p">()</span>
-                            <span class="n">user</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">journalist_group</span><span class="p">)</span>
-                            <span class="n">user</span><span class="o">.</span><span class="n">journalist_subscriptions</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
-                            <span class="n">user</span><span class="o">.</span><span class="n">publisher_subscriptions</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
-                        <span class="k">else</span><span class="p">:</span>
-                            <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
-                                <span class="n">request</span><span class="p">,</span>
-                                <span class="s2">"grabsomore/account_type.html"</span><span class="p">,</span>
-                                <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="s2">"Invalid account type selected."</span><span class="p">},</span>
-                            <span class="p">)</span>
-
-                <span class="k">except</span> <span class="n">IntegrityError</span><span class="p">:</span>
-                    <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
-                        <span class="n">request</span><span class="p">,</span>
-                        <span class="s2">"grabsomore/register.html"</span><span class="p">,</span>
-                        <span class="p">{</span>
-                            <span class="s2">"error"</span><span class="p">:</span> <span class="s2">"Email or username already in use."</span><span class="p">,</span>
-                            <span class="s2">"account_type"</span><span class="p">:</span> <span class="n">account_type</span><span class="p">,</span>
-                        <span class="p">},</span>
-                    <span class="p">)</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
-                    <span class="n">request</span><span class="p">,</span>
-                    <span class="s2">"grabsomore/register.html"</span><span class="p">,</span>
-                    <span class="p">{</span>
-                        <span class="s2">"error"</span><span class="p">:</span> <span class="s2">"Passwords do not match."</span><span class="p">,</span>
-                        <span class="s2">"account_type"</span><span class="p">:</span> <span class="n">account_type</span><span class="p">,</span>
-                    <span class="p">},</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">with</span> <span class="n">transaction</span><span class="o">.</span><span class="n">atomic</span><span class="p">():</span>
+                <span class="n">user</span> <span class="o">=</span> <span class="n">CustomUser</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">create_user</span><span class="p">(</span>
+                    <span class="n">username</span><span class="o">=</span><span class="n">username</span><span class="p">,</span>
+                    <span class="n">password</span><span class="o">=</span><span class="n">password</span><span class="p">,</span>
+                    <span class="n">email</span><span class="o">=</span><span class="n">email</span><span class="p">,</span>
+                    <span class="n">role</span><span class="o">=</span><span class="n">account_type</span><span class="p">,</span>
                 <span class="p">)</span>
+                <span class="n">Token</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get_or_create</span><span class="p">(</span><span class="n">user</span><span class="o">=</span><span class="n">user</span><span class="p">)</span>
 
-            <span class="n">user</span><span class="o">.</span><span class="n">save</span><span class="p">()</span>
-            <span class="n">login</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">user</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">account_type</span> <span class="o">==</span> <span class="s2">"Reader"</span><span class="p">:</span>
+                    <span class="n">reader_group</span> <span class="o">=</span> <span class="n">create_reader</span><span class="p">()</span>
+                    <span class="n">user</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">reader_group</span><span class="p">)</span>
 
-            <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="n">reverse</span><span class="p">(</span><span class="s2">"grabsomore:welcome"</span><span class="p">))</span>
+                <span class="k">elif</span> <span class="n">account_type</span> <span class="o">==</span> <span class="s2">"Editor"</span><span class="p">:</span>
+                    <span class="n">editor_group</span> <span class="o">=</span> <span class="n">create_editor</span><span class="p">()</span>
+                    <span class="n">user</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">editor_group</span><span class="p">)</span>
+                    <span class="n">user</span><span class="o">.</span><span class="n">journalist_subscriptions</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+                    <span class="n">user</span><span class="o">.</span><span class="n">publisher_subscriptions</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+
+                <span class="k">elif</span> <span class="n">account_type</span> <span class="o">==</span> <span class="s2">"Journalist"</span><span class="p">:</span>
+                    <span class="n">journalist_group</span> <span class="o">=</span> <span class="n">create_journalist</span><span class="p">()</span>
+                    <span class="n">user</span><span class="o">.</span><span class="n">groups</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">journalist_group</span><span class="p">)</span>
+                    <span class="n">user</span><span class="o">.</span><span class="n">journalist_subscriptions</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+                    <span class="n">user</span><span class="o">.</span><span class="n">publisher_subscriptions</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+
+        <span class="k">except</span> <span class="n">IntegrityError</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
+                <span class="n">request</span><span class="p">,</span>
+                <span class="s2">"grabsomore/register.html"</span><span class="p">,</span>
+                <span class="p">{</span>
+                    <span class="s2">"error"</span><span class="p">:</span> <span class="s2">"Email or username already in use."</span><span class="p">,</span>
+                    <span class="s2">"account_type"</span><span class="p">:</span> <span class="n">account_type</span><span class="p">,</span>
+                <span class="p">},</span>
+            <span class="p">)</span>
+
+        <span class="n">user</span><span class="o">.</span><span class="n">save</span><span class="p">()</span>
+        <span class="n">login</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">user</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="n">reverse</span><span class="p">(</span><span class="s2">"grabsomore:welcome"</span><span class="p">))</span>
 
     <span class="k">return</span> <span class="n">render</span><span class="p">(</span>
         <span class="n">request</span><span class="p">,</span>
