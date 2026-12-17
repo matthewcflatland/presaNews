@@ -111,7 +111,7 @@ def approve_article(request, article):
         user.
     :param Article article: :class:`Article` instance to approve.
     :return: Error message string if token lookup fails or the API request
-        times out; otherwise ``None``.
+        encounters an error; otherwise ``None``.
     :rtype: str | None
     """
     # Mark the article as approved and record the approval timestamp
