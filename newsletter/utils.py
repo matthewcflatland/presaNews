@@ -143,8 +143,16 @@ def approve_article(request, article):
         data = {"article_id": article.id}
         target_url = request.build_absolute_uri(reverse("api_approved"))
         header = {"Authorization": f"token {token}"}
-        requests.post(target_url, json=data, headers=header, timeout=10)
+        response = requests.post(
+            target_url, json=data, headers=header, timeout=10
+        )
+        response.raise_for_status()
+        return None
     except Token.DoesNotExist:
         return "Error: Invalid token. Please log in again."
     except requests.exceptions.Timeout:
-        return "Error: Request timed out. Please try again later."
+        return "Error: Approval API request timed out. Please try again later."
+    except requests.exceptions.ConnectionError:
+        return "Error: Could not reach the approval API service."
+    except requests.exceptions.RequestException as exc:
+        return f"Error: Approval API request failed ({exc})."
