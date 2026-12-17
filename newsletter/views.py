@@ -167,8 +167,9 @@ def api_retrieve_article(request, article_id):
                 return Response(data=error, status=status.HTTP_403_FORBIDDEN)
 
             # Approve the article if the user is an eligible Editor
+            approval_error = None
             if check_can_approve(user, article):
-                approve_article(request, article)
+                approval_error = approve_article(request, article)
             else:
                 if approve:
                     msg = "Do not have authorization to approve articles."
@@ -179,6 +180,14 @@ def api_retrieve_article(request, article_id):
                 article.save()
 
             serializer = ArticleSerializer(article)
+            if approval_error:
+                return Response(
+                    data={
+                        "article": serializer.data,
+                        "warning": approval_error,
+                    },
+                    status=status.HTTP_200_OK,
+                )
 
             return Response(
                 data=serializer.data,
@@ -526,7 +535,9 @@ def edit_article(request, article_id):
 
                 # Automatically approve if submitted by an eligible Editor
                 if check_can_approve(user, article):
-                    approve_article(request, article)
+                    approval_error = approve_article(request, article)
+                    if approval_error:
+                        messages.warning(request, approval_error)
                 else:
                     article.save()
 
