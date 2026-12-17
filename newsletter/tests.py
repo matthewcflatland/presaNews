@@ -600,6 +600,8 @@ class BuildEmailTestCase(TestCase):
             password="password",
             role="Journalist",
         )
+        self.journalist.groups.add(create_journalist())
+
         self.editor = self.User.objects.create_user(
             username="editor",
             email="editor@test.com",
@@ -607,6 +609,7 @@ class BuildEmailTestCase(TestCase):
             role="Editor",
         )
         self.editor_token = Token.objects.create(user=self.editor)
+        self.editor.groups.add(create_editor())
 
         self.reader1 = self.User.objects.create_user(
             username="reader1",
@@ -620,7 +623,9 @@ class BuildEmailTestCase(TestCase):
             password="password",
             role="Reader",
         )
+        self.reader1.groups.add(create_reader())
         self.reader1.journalist_subscriptions.add(self.journalist)
+        self.reader2.groups.add(create_reader())
         self.reader2.journalist_subscriptions.add(self.journalist)
 
         self.publisher = Publisher.objects.create(
