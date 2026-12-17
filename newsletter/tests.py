@@ -638,7 +638,11 @@ class BuildEmailTestCase(TestCase):
     @patch("newsletter.utils.get_connection")
     def test_build_email_does_not_send_emails(self, mock_get_connection):
         """Test build_email creates EmailMessage objects without sending."""
-        emails = build_email([self.reader1, self.reader2], self.article)
+        request = self.factory.post("/")
+        url = request.build_absolute_uri(
+            reverse("newsletter:article", args=[self.article.id])
+        )
+        emails = build_email(url, [self.reader1, self.reader2], self.article)
 
         self.assertEqual(len(emails), 2)
         self.assertIsInstance(emails[0], EmailMessage)
@@ -648,15 +652,16 @@ class BuildEmailTestCase(TestCase):
         )
         self.assertEqual(emails[0].to, [self.reader1.email])
         self.assertIn(f"Hello {self.reader1.username},", emails[0].body)
-        self.assertIn(
-            f"http://127.0.0.1:8000/newsletter/article/{self.article.id}",
-            emails[0].body,
-        )
+        self.assertIn(url, emails[0].body)
         mock_get_connection.assert_not_called()
 
     def test_build_email_empty_users(self):
         """Test build_email returns an empty list when given no users."""
-        emails = build_email([], self.article)
+        request = self.factory.post("/")
+        url = request.build_absolute_uri(
+            reverse("newsletter:article", args=[self.article.id])
+        )
+        emails = build_email(url, [], self.article)
         self.assertEqual(emails, [])
 
     @patch("newsletter.utils.requests.post")

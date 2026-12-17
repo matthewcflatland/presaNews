@@ -102,6 +102,7 @@ def register_user(request):
     :rtype: HttpResponse | HttpResponseRedirect
     """
     account_type = "default"
+    VALID_ACCOUNT_TYPES = ("Reader", "Editor", "Journalist")
     if request.method == "POST":
         username = request.POST.get("username")
         account_type = request.POST.get("account_type")
@@ -112,67 +113,67 @@ def register_user(request):
                 "grabsomore/register.html",
                 {"account_type": account_type},
             )
-        else:
-            password = request.POST.get("password")
-            confirm_password = request.POST.get("confirm_password")
-            email = request.POST.get("email")
+        password = request.POST.get("password")
+        confirm_password = request.POST.get("confirm_password")
+        email = request.POST.get("email")
 
-            if password == confirm_password:
-                try:
-                    with transaction.atomic():
-                        user = CustomUser.objects.create_user(
-                            username=username,
-                            password=password,
-                            email=email,
-                            role=account_type,
-                        )
-                        Token.objects.get_or_create(user=user)
+        if account_type not in VALID_ACCOUNT_TYPES:
+            return render(
+                request,
+                "grabsomore/account_type.html",
+                {"error": "Invalid account type selected."},
+            )
 
-                        if account_type == "Reader":
-                            reader_group = create_reader()
-                            user.groups.add(reader_group)
+        if password != confirm_password:
+            return render(
+                request,
+                "grabsomore/register.html",
+                {
+                    "error": "Passwords do not match.",
+                    "account_type": account_type,
+                },
+            )
 
-                        elif account_type == "Editor":
-                            editor_group = create_editor()
-                            user.groups.add(editor_group)
-                            user.journalist_subscriptions.clear()
-                            user.publisher_subscriptions.clear()
-
-                        elif account_type == "Journalist":
-                            journalist_group = create_journalist()
-                            user.groups.add(journalist_group)
-                            user.journalist_subscriptions.clear()
-                            user.publisher_subscriptions.clear()
-                        else:
-                            return render(
-                                request,
-                                "grabsomore/account_type.html",
-                                {"error": "Invalid account type selected."},
-                            )
-
-                except IntegrityError:
-                    return render(
-                        request,
-                        "grabsomore/register.html",
-                        {
-                            "error": "Email or username already in use.",
-                            "account_type": account_type,
-                        },
-                    )
-            else:
-                return render(
-                    request,
-                    "grabsomore/register.html",
-                    {
-                        "error": "Passwords do not match.",
-                        "account_type": account_type,
-                    },
+        try:
+            with transaction.atomic():
+                user = CustomUser.objects.create_user(
+                    username=username,
+                    password=password,
+                    email=email,
+                    role=account_type,
                 )
+                Token.objects.get_or_create(user=user)
 
-            user.save()
-            login(request, user)
+                if account_type == "Reader":
+                    reader_group = create_reader()
+                    user.groups.add(reader_group)
 
-            return redirect(reverse("grabsomore:welcome"))
+                elif account_type == "Editor":
+                    editor_group = create_editor()
+                    user.groups.add(editor_group)
+                    user.journalist_subscriptions.clear()
+                    user.publisher_subscriptions.clear()
+
+                elif account_type == "Journalist":
+                    journalist_group = create_journalist()
+                    user.groups.add(journalist_group)
+                    user.journalist_subscriptions.clear()
+                    user.publisher_subscriptions.clear()
+
+        except IntegrityError:
+            return render(
+                request,
+                "grabsomore/register.html",
+                {
+                    "error": "Email or username already in use.",
+                    "account_type": account_type,
+                },
+            )
+
+        user.save()
+        login(request, user)
+
+        return redirect(reverse("grabsomore:welcome"))
 
     return render(
         request,

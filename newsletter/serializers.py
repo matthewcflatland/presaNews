@@ -1,7 +1,7 @@
 """Django REST Framework serializers for newsletter and user models."""
 
 from rest_framework import serializers
-from .models import Article, Newsletter
+from .models import Article, Newsletter, Publisher
 from django.contrib.auth import get_user_model
 
 
@@ -28,6 +28,15 @@ class NewsletterSerializer(serializers.ModelSerializer):
         """Metadata configuration for :class:`NewsletterSerializer`."""
         model = Newsletter
         fields = ["title", "description", "author", "created_at", "articles"]
+
+
+class PublisherSerializer(serializers.ModelSerializer):
+    """Serializer for the :class:`~newsletter.models.Publisher` model."""
+
+    class Meta:
+        """Metadata configuration for :class:`PublisherSerializer`."""
+        model = Publisher
+        fields = ["name", "creator"]
 
 
 class UserSerializer(serializers.ModelSerializer):
