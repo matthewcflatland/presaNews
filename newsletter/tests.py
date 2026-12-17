@@ -1,3 +1,4 @@
+import requests
 from unittest.mock import patch, MagicMock
 from django.test import TestCase, Client
 from django.urls import reverse
@@ -673,13 +674,15 @@ class BuildEmailTestCase(TestCase):
         mocked connection."""
         mock_connection = MagicMock()
         mock_get_connection.return_value = mock_connection
+        mock_post.return_value.raise_for_status = MagicMock()
 
         request = self.factory.post("/")
         request.user = self.editor
 
-        approve_article(request, self.article)
+        error = approve_article(request, self.article)
 
         self.article.refresh_from_db()
+        self.assertIsNone(error)
         self.assertTrue(self.article.approved)
         mock_get_connection.assert_called_once()
         mock_connection.send_messages.assert_called_once()
@@ -692,3 +695,91 @@ class BuildEmailTestCase(TestCase):
             [self.reader1.email, self.reader2.email],
         )
         mock_post.assert_called_once()
+
+    @patch("newsletter.utils.requests.post")
+    @patch("newsletter.utils.get_connection")
+    def test_approve_article_connection_error_still_approves_and_sends_email(
+        self, mock_get_connection, mock_post
+    ):
+        """Test approve_article handles ConnectionError without failing
+        approval or email delivery."""
+        mock_connection = MagicMock()
+        mock_get_connection.return_value = mock_connection
+        mock_post.side_effect = requests.exceptions.ConnectionError(
+            "Connection refused"
+        )
+
+        request = self.factory.post("/")
+        request.user = self.editor
+
+        error = approve_article(request, self.article)
+
+        self.article.refresh_from_db()
+        self.assertTrue(self.article.approved)
+        self.assertEqual(
+            error, "Error: Could not reach the approval API service."
+        )
+        mock_connection.send_messages.assert_called_once()
+
+    @patch("newsletter.utils.requests.post")
+    @patch("newsletter.utils.get_connection")
+    def test_approve_article_timeout_error(
+        self, mock_get_connection, mock_post
+    ):
+        """Test approve_article handles Timeout exceptions cleanly."""
+        mock_connection = MagicMock()
+        mock_get_connection.return_value = mock_connection
+        mock_post.side_effect = requests.exceptions.Timeout("Timed out")
+
+        request = self.factory.post("/")
+        request.user = self.editor
+
+        error = approve_article(request, self.article)
+
+        self.article.refresh_from_db()
+        self.assertTrue(self.article.approved)
+        self.assertEqual(
+            error,
+            "Error: Approval API request timed out. Please try again later.",
+        )
+        mock_connection.send_messages.assert_called_once()
+
+    @patch("newsletter.utils.requests.post")
+    @patch("newsletter.utils.get_connection")
+    def test_edit_article_shows_warning_when_approval_api_fails(
+        self, mock_get_connection, mock_post
+    ):
+        """Test edit_article surfaces a warning message if approval API fails
+        while still approving the article."""
+        mock_connection = MagicMock()
+        mock_get_connection.return_value = mock_connection
+        mock_post.side_effect = requests.exceptions.ConnectionError(
+            "Service down"
+        )
+
+        client = Client()
+        client.login(username="editor", password="password")
+        url = reverse("newsletter:edit_article", args=[self.article.id])
+
+        response = client.post(
+            url,
+            {
+                "new_title": "Approved Despite API Error",
+                "new_content": "Updated body",
+                "publisher": self.publisher.id,
+            },
+            follow=True,
+        )
+
+        self.article.refresh_from_db()
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(self.article.approved)
+        self.assertEqual(self.article.title, "Approved Despite API Error")
+
+        stored_messages = list(response.context["messages"])
+        self.assertEqual(len(stored_messages), 1)
+        self.assertEqual(stored_messages[0].level, messages.WARNING)
+        self.assertEqual(
+            str(stored_messages[0]),
+            "Error: Could not reach the approval API service.",
+        )
