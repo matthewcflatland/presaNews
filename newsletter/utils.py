@@ -3,6 +3,7 @@
 import requests
 from django.core.mail import EmailMessage, get_connection
 from django.db.models import Q
+from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework.authtoken.models import Token
@@ -114,9 +115,10 @@ def approve_article(request, article):
     :rtype: str | None
     """
     # Mark the article as approved and record the approval timestamp
-    article.approved = True
-    article.approved_date = timezone.now()
-    article.save()
+    with transaction.atomic():
+        article.approved = True
+        article.approved_date = timezone.now()
+        article.save()
 
     # Query all users subscribed to the article's journalist or publisher
     if article.publisher is None:
